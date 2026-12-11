@@ -79,18 +79,22 @@ class Pedido extends Conexion
         $stmt = $this->db->prepare(
             "INSERT INTO pedido_items
              (id_pedido, id_variante, producto, talle, color, cantidad,
-              precio_unitario, precio_lista, id_promocion, costo_unitario, subtotal)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+              precio_unitario, precio_lista, id_promocion, costo_unitario, subtotal,
+              encargue, encargue_estado)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         );
 
         $precioLista = $item['precio_lista'] ?? $item['precio_unitario'];
         $idPromocion = $item['id_promocion'] ?? null;
         $costo       = $item['costo_unitario'] ?? null;
+        $encargue    = !empty($item['encargue']) ? 1 : 0;
+        $estadoEnc   = $encargue ? 'pendiente' : null;
 
         $stmt->bind_param(
-            "iisssiddidd",
+            "iisssiddiddis",
             $id_pedido, $item['id_variante'], $item['producto'], $item['talle'], $item['color'],
-            $item['cantidad'], $item['precio_unitario'], $precioLista, $idPromocion, $costo, $item['subtotal']
+            $item['cantidad'], $item['precio_unitario'], $precioLista, $idPromocion, $costo, $item['subtotal'],
+            $encargue, $estadoEnc
         );
 
         return $stmt->execute();

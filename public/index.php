@@ -403,6 +403,11 @@ switch ($route) {
         requireAdmin();
         (new PromocionController())->ofertaRapida();
         break;
+
+    case 'productos_encargue':
+        requireAdmin();
+        (new ProductoController())->guardarEncargue();
+        break;
         
 
         // ─── CATÁLOGO ──────────────────────────────────────────────────────────────

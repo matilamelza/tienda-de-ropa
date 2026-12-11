@@ -283,9 +283,17 @@ class GestionPedido extends Conexion
             return 'No se puede pasar de "' . self::etiqueta($actual) . '" a "' . self::etiqueta($nuevo) . '".';
         }
 
+                // Con encargues que todavía no llegaron, no se puede preparar ni entregar
+        if (in_array($nuevo, ['listo', 'entregado'], true)) {
+            $faltan = array_filter($this->items($id), [self::class, 'encarguePendiente']);
+            if ($faltan) {
+                return 'Hay ' . count($faltan) . ' producto(s) por encargue que todavía no llegaron. Marcalos como "Llegó" primero.';
+            }
+        }
+
         $reservaba = in_array($actual, self::RESERVAN, true);
         $reserva   = in_array($nuevo, self::RESERVAN, true);
-        $items     = array_filter($this->items($id), fn($it) => !empty($it['id_variante']));
+        $items     = array_filter($this->items($id), fn($it) => !empty($it['id_variante']) && !self::encarguePendiente($it));
 
         if ($nuevo === 'entregado') {
             foreach ($items as $it) {
@@ -498,7 +506,7 @@ class GestionPedido extends Conexion
 
             // 1. Stock
             if (in_array($p['estado'], self::RESERVAN, true)) {
-                $this->liberarStock($this->items($id));
+                $this->liberarStock(array_filter($this->items($id), fn($it) => !self::encarguePendiente($it)));
             }
 
             // 2. Plata
@@ -676,6 +684,95 @@ class GestionPedido extends Conexion
         $this->anotar($id, 'estado', 'Pedido recibido desde la tienda', 'cliente');
     }
 
+        // ═══════════════════════════════════════════════════════════════════════
+    // ENCARGUES
+    // ═══════════════════════════════════════════════════════════════════════
+
+    /**
+     * Avanza el camino de los encargues de un pedido.
+     *   $paso = 'pedido' → Pedido al proveedor
+     *   $paso = 'llego'  → Llegó: suma el stock y, si el pedido está confirmado o listo, lo reserva
+     * $idItems: los ítems a marcar (vacío = todos los encargues del pedido que correspondan).
+     * Devuelve ['ok' => bool, 'mensaje' => string]
+     */
+    public function avanzarEncargue(int $idPedido, string $paso, array $idItems = []): array
+    {
+        if (!in_array($paso, ['pedido', 'llego'], true)) {
+            return ['ok' => false, 'mensaje' => 'Paso no válido.'];
+        }
+
+        try {
+            $this->db->begin_transaction();
+
+            $p = $this->pedidoParaActualizar($idPedido);
+            if (!$p || in_array($p['estado'], ['cancelado', 'entregado'], true)) {
+                throw new RuntimeException('Este pedido ya no admite cambios.');
+            }
+            $reserva = in_array($p['estado'], self::RESERVAN, true);
+            $idItems = array_map('intval', $idItems);
+
+            $marcados = [];
+            foreach ($this->items($idPedido) as $it) {
+                if ((int) $it['encargue'] !== 1) continue;
+                if ($idItems && !in_array((int) $it['id_item'], $idItems, true)) continue;
+
+                $estado = $it['encargue_estado'] ?: 'pendiente';
+                $idItem = (int) $it['id_item'];
+
+                if ($paso === 'pedido' && $estado === 'pendiente') {
+                    $stmt = $this->db->prepare("UPDATE pedido_items SET encargue_estado = 'pedido', encargue_pedido_at = NOW() WHERE id_item = ?");
+                    $stmt->bind_param("i", $idItem);
+                    $stmt->execute();
+                    $marcados[] = $this->nombreItem($it);
+
+                } elseif ($paso === 'llego' && $estado !== 'llego') {
+                    // Entra la mercadería: suma al stock, y si el pedido ya está confirmado, la aparta para él
+                    if (!empty($it['id_variante'])) {
+                        $cant = (int) $it['cantidad'];
+                        $idv  = (int) $it['id_variante'];
+                        $res  = $reserva ? $cant : 0;
+                        $stmt = $this->db->prepare(
+                            "UPDATE producto_variantes
+                             SET stock = stock + ?, stock_reservado = stock_reservado + ?
+                             WHERE id_variante = ?"
+                        );
+                        $stmt->bind_param("iii", $cant, $res, $idv);
+                        $stmt->execute();
+                    }
+                    $stmt = $this->db->prepare(
+                        "UPDATE pedido_items SET encargue_estado = 'llego', encargue_llego_at = NOW(),
+                                encargue_pedido_at = COALESCE(encargue_pedido_at, NOW())
+                         WHERE id_item = ?"
+                    );
+                    $stmt->bind_param("i", $idItem);
+                    $stmt->execute();
+                    $marcados[] = $this->nombreItem($it);
+                }
+            }
+
+            if (!$marcados) {
+                throw new RuntimeException('No hay encargues para marcar.');
+            }
+
+            $this->anotar($idPedido, 'encargue',
+                ($paso === 'pedido' ? 'Pedido al proveedor: ' : 'Llegó: ') . implode(', ', $marcados));
+
+            $this->db->commit();
+
+            $faltan = count($this->encarguesPendientes($idPedido));
+            $msg = $paso === 'pedido'
+                ? 'Marcado como pedido al proveedor.'
+                : 'Marcado como llegado. ' . ($faltan ? "Faltan $faltan por llegar." : 'Ya llegó todo: lo podés pasar a "Listo para entregar".');
+
+            return ['ok' => true, 'mensaje' => $msg];
+
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            error_log('avanzarEncargue: ' . $e->getMessage());
+            return ['ok' => false, 'mensaje' => $e instanceof RuntimeException ? $e->getMessage() : 'No se pudo actualizar el encargue.'];
+        }
+    }
+
     // ═══════════════════════════════════════════════════════════════════════
     // AUXILIARES
     // ═══════════════════════════════════════════════════════════════════════
@@ -723,6 +820,18 @@ class GestionPedido extends Conexion
             $d['id_medio'], $d['id_pedido'], $d['concepto'], $d['comprobante']
         );
         $stmt->execute();
+    }
+
+        /** ¿Es un encargue que todavía no llegó? (no tiene stock para reservar ni descontar) */
+    private static function encarguePendiente(array $it): bool
+    {
+        return (int) ($it['encargue'] ?? 0) === 1 && ($it['encargue_estado'] ?? '') !== 'llego';
+    }
+
+    /** Encargues del pedido que todavía no llegaron. */
+    public function encarguesPendientes(int $id): array
+    {
+        return array_values(array_filter($this->items($id), [self::class, 'encarguePendiente']));
     }
 
         // ═══════════════════════════════════════════════════════════════════════

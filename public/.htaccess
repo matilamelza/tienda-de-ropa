@@ -147,6 +147,7 @@ RewriteRule ^admin/productos/subir-foto-ajax/?$     index.php?route=productos_su
 RewriteRule ^admin/productos/eliminar-foto/?$       index.php?route=productos_eliminar_foto       [L,QSA]
 RewriteRule ^admin/productos/ordenar-fotos/?$       index.php?route=productos_ordenar_fotos       [L,QSA]
 RewriteRule ^admin/productos/guia/?$                index.php?route=productos_guia                [L,QSA]
+RewriteRule ^admin/productos/encargue/?$            index.php?route=productos_encargue            [L,QSA]
 
 # Talles
 RewriteRule ^admin/talles/?$            index.php?route=talles             [L,QSA]

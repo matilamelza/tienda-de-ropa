@@ -956,4 +956,23 @@ class ProductoController extends Controller
         $_SESSION['productos_msg'] = ['ok', '✓ Importación aplicada: se actualizaron ' . implode(' y ', $partes) . '.'];
         $this->redirect(url_listado_productos());
     }
+
+        /** Guarda si el producto se vende por encargue (recuadro en Editar producto). */
+    public function guardarEncargue()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(BASE_URL . '/admin/productos');
+        }
+
+        $id = (int) ($_POST['id_producto'] ?? 0);
+        (new Producto())->guardarEncargue(
+            $id,
+            !empty($_POST['por_encargue']),
+            $_POST['encargue_demora'] ?? '',
+            (float) str_replace(',', '.', $_POST['encargue_sena_pct'] ?? '30')
+        );
+
+        $_SESSION['productos_msg'] = ['ok', 'Venta por encargue guardada.'];
+        $this->redirect(BASE_URL . '/admin/productos/editar?id=' . $id);
+    }
 }

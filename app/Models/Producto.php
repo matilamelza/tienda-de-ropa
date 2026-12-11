@@ -1644,4 +1644,16 @@ class Producto extends Conexion
 
         return count($productos);
     }
+
+        /** Configuración de venta por encargue de un producto. */
+    public function guardarEncargue(int $id, bool $porEncargue, ?string $demora, float $senaPct): void
+    {
+        $activo  = $porEncargue ? 1 : 0;
+        $demora  = $demora !== null && trim($demora) !== '' ? mb_substr(trim($demora), 0, 40) : null;
+        $senaPct = max(0, min(100, round($senaPct, 2)));
+
+        $stmt = $this->db->prepare("UPDATE productos SET por_encargue = ?, encargue_demora = ?, encargue_sena_pct = ? WHERE id_producto = ?");
+        $stmt->bind_param("isdi", $activo, $demora, $senaPct, $id);
+        $stmt->execute();
+    }
 }
