@@ -969,7 +969,9 @@ class ProductoController extends Controller
             $id,
             !empty($_POST['por_encargue']),
             $_POST['encargue_demora'] ?? '',
-            (float) str_replace(',', '.', $_POST['encargue_sena_pct'] ?? '30')
+            $_POST['encargue_sena_tipo'] ?? 'pct',
+            (float) str_replace(',', '.', $_POST['encargue_sena_pct'] ?? '30'),
+            (float) str_replace(',', '.', $_POST['encargue_sena_monto'] ?? '0')
         );
 
         $_SESSION['productos_msg'] = ['ok', 'Venta por encargue guardada.'];

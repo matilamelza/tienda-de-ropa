@@ -58,6 +58,8 @@ if ($marca) {
 $porEncargue = (int) ($producto['por_encargue'] ?? 0) === 1;
 $demora      = trim((string) ($producto['encargue_demora'] ?? ''));
 $senaPct     = (float) ($producto['encargue_sena_pct'] ?? 30);
+$senaTipo  = ($producto['encargue_sena_tipo'] ?? 'pct') === 'monto' ? 'monto' : 'pct';
+$senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
 ?>
 
 <section class="max-w-7xl mx-auto px-4 py-10">
@@ -502,6 +504,8 @@ const DESCUENTO   = <?= json_encode($pctDesc) ?>;
 const POR_ENCARGUE = <?= $porEncargue ? 'true' : 'false' ?>;
 const DEMORA       = <?= json_encode($demora) ?>;
 const SENA_PCT     = <?= json_encode($senaPct) ?>;
+const SENA_TIPO  = <?= json_encode($senaTipo) ?>;
+const SENA_MONTO = <?= json_encode($senaMonto) ?>;
 const MAX_ENCARGUE = 10;
 
 /** ¿Se puede elegir esta variante? (por encargue, siempre) */
@@ -876,24 +880,50 @@ function actualizarStock() {
         btnAgregar.textContent = !talleSeleccionado
             ? (HAY_COLORES ? 'Seleccioná talle y color' : 'Seleccioná un talle')
             : 'Seleccioná un color';
-            sincronizarBarra();
+
+        sincronizarBarra();
         return;
     }
 
-        // Por encargue: no importa el stock, se muestra la demora y la seña
+    // Por encargo: no importa el stock, se muestra la demora y la seña
     if (POR_ENCARGUE) {
-        const lista = varianteSeleccionada.precio !== null && varianteSeleccionada.precio !== '' ? parseFloat(varianteSeleccionada.precio) : PRECIO_BASE;
-        const final = DESCUENTO > 0 ? lista * (1 - DESCUENTO / 100) : lista;
-        const sena  = Math.round(final * SENA_PCT / 100);
+        const lista = varianteSeleccionada.precio !== null && varianteSeleccionada.precio !== ''
+            ? parseFloat(varianteSeleccionada.precio)
+            : PRECIO_BASE;
+
+        const final = DESCUENTO > 0
+            ? lista * (1 - DESCUENTO / 100)
+            : lista;
+
+        const sena = SENA_TIPO === 'monto'
+            ? Math.min(SENA_MONTO, final)
+            : Math.round(final * SENA_PCT / 100);
+
+        const hayFee = SENA_TIPO === 'monto'
+            ? SENA_MONTO > 0
+            : SENA_PCT > 0;
 
         idInput.value = varianteSeleccionada.id_variante;
         stockBox.className = 'rounded-2xl border p-4 text-sm';
-        stockBox.innerHTML = '<strong class="text-gray-900">📦 Por encargue' + (DEMORA ? ' · llega en ' + DEMORA : '') + '</strong>'
-            + (SENA_PCT > 0 ? '<span class="block text-gray-500 mt-1">Seña: <strong class="text-gray-900">' + formatoPesos(sena) + '</strong> (' + SENA_PCT + '%) por unidad. El resto, cuando llegue.</span>' : '');
+
+        stockBox.innerHTML = `
+            <strong class="text-gray-900">
+                📦 Por encargo${DEMORA ? ' · llega en ' + DEMORA : ''}
+            </strong>
+
+            ${hayFee ? `
+                <span class="block text-gray-500 mt-1">
+                    Seña: <strong class="text-gray-900">${formatoPesos(sena)}</strong>
+                    ${SENA_TIPO === 'pct' ? '(' + SENA_PCT + '%)' : ''}
+                    por unidad. El resto, cuando llegue.
+                </span>
+            ` : ''}
+        `;
 
         btnAgregar.disabled = false;
         btnAgregar.className = 'btn-primario w-full py-4 rounded-full font-semibold';
         btnAgregar.textContent = 'Encargar';
+
         sincronizarBarra();
         return;
     }
@@ -905,6 +935,7 @@ function actualizarStock() {
     if (stock <= 0) {
         idInput.value = '';
         stockBox.innerHTML = '<strong class="text-red-600">Sin stock disponible</strong>';
+
         btnAgregar.disabled = true;
         btnAgregar.className = 'w-full bg-gray-300 text-white py-4 rounded-full font-semibold cursor-not-allowed';
         btnAgregar.textContent = 'Sin stock';
@@ -919,6 +950,7 @@ function actualizarStock() {
         btnAgregar.className = 'btn-primario w-full py-4 rounded-full font-semibold';
         btnAgregar.textContent = 'Agregar al carrito';
     }
+
     sincronizarBarra();
 }
 

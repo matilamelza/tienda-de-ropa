@@ -298,49 +298,135 @@
 <?php endif; ?>
 
 <?php if (!empty($producto['id_producto'])): ?>
-<!-- ══ Venta por encargue ══════════════════════════════════════════════ -->
-<?php $esEncargue = (int) ($producto['por_encargue'] ?? 0) === 1; ?>
-<form method="POST" action="<?= BASE_URL ?>/admin/productos/encargue" class="bg-white rounded-lg shadow p-5 mt-6 max-w-3xl">
+
+<!-- ══ Venta por encargo ══════════════════════════════════════════════ -->
+
+<?php
+$esEncargue = (int) ($producto['por_encargue'] ?? 0) === 1;
+$tipoSena = ($producto['encargue_sena_tipo'] ?? 'pct') === 'monto' ? 'monto' : 'pct';
+?>
+
+<form method="POST"
+      action="<?= BASE_URL ?>/admin/productos/encargue"
+      class="bg-white rounded-lg shadow p-5 mt-6 max-w-3xl">
+
     <?= csrf_field() ?>
+
     <input type="hidden" name="id_producto" value="<?= (int) $producto['id_producto'] ?>">
 
     <div class="mb-4">
-        <h3 class="font-bold text-gray-800">Venta por encargue</h3>
-        <p class="text-xs text-gray-400">Para productos que no tenés en el local: el cliente elige el talle, deja una seña, y lo pedís al proveedor.</p>
+        <h3 class="font-bold text-gray-800">Venta por encargo</h3>
+        <p class="text-xs text-gray-400">
+            Para productos que no tenés en el local: el cliente elige el talle,
+            deja una seña, y lo pedís al proveedor.
+        </p>
     </div>
 
     <label class="flex items-center gap-3 cursor-pointer mb-4">
-        <input type="checkbox" name="por_encargue" value="1" class="w-5 h-5" <?= $esEncargue ? 'checked' : '' ?>
+        <input type="checkbox"
+               name="por_encargue"
+               value="1"
+               class="w-5 h-5"
+               <?= $esEncargue ? 'checked' : '' ?>
                onchange="document.getElementById('camposEncargue').classList.toggle('opacity-40', !this.checked)">
+
         <span class="text-sm text-gray-800">
-            Se vende por encargue
-            <span class="block text-xs text-gray-400">Todos los talles se pueden elegir, aunque no haya stock.</span>
+            Se vende por encargo
+            <span class="block text-xs text-gray-400">
+                Todos los talles se pueden elegir, aunque no haya stock.
+            </span>
         </span>
     </label>
 
-    <div id="camposEncargue" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm <?= $esEncargue ? '' : 'opacity-40' ?>">
+    <div id="camposEncargue"
+         class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm <?= $esEncargue ? '' : 'opacity-40' ?>">
+
+        <!-- Demora -->
         <label class="block">
             <span class="block text-gray-500 mb-1">Demora</span>
-            <input name="encargue_demora" maxlength="40" value="<?= htmlspecialchars($producto['encargue_demora'] ?? '') ?>"
-                   placeholder="Ej: 7 a 10 días" class="w-full border rounded-lg px-3 py-2">
-            <span class="block text-xs text-gray-400 mt-1">Se muestra en la tienda: "Llega en 7 a 10 días".</span>
-        </label>
-        <label class="block">
-            <span class="block text-gray-500 mb-1">Seña</span>
-            <span class="relative block">
-                <input type="number" name="encargue_sena_pct" min="0" max="100" step="1" data-sin-mil
-                       value="<?= htmlspecialchars((string) (float) ($producto['encargue_sena_pct'] ?? 30)) ?>"
-                       class="w-full border rounded-lg px-3 py-2 pr-8">
-                <span class="absolute right-3 top-2 text-gray-400">%</span>
+
+            <input name="encargue_demora"
+                   maxlength="40"
+                   value="<?= htmlspecialchars($producto['encargue_demora'] ?? '') ?>"
+                   placeholder="Ej: 7 a 10 días"
+                   class="w-full border rounded-lg px-3 py-2">
+
+            <span class="block text-xs text-gray-400 mt-1">
+                Se muestra en la tienda: "Llega en 7 a 10 días".
             </span>
-            <span class="block text-xs text-gray-400 mt-1">Del precio. 0 = sin seña.</span>
         </label>
+
+        <!-- Seña -->
+        <div>
+            <span class="block text-gray-500 mb-1">Seña</span>
+
+            <div class="flex gap-2">
+
+                <select name="encargue_sena_tipo"
+                        id="tipoSena"
+                        class="border rounded-lg px-2 py-2 bg-white"
+                        onchange="document.getElementById('senaPct').classList.toggle('hidden', this.value !== 'pct');
+                                  document.getElementById('senaMonto').classList.toggle('hidden', this.value !== 'monto')">
+
+                    <option value="pct" <?= $tipoSena === 'pct' ? 'selected' : '' ?>>
+                        Porcentaje
+                    </option>
+
+                    <option value="monto" <?= $tipoSena === 'monto' ? 'selected' : '' ?>>
+                        Monto fijo
+                    </option>
+
+                </select>
+
+                <!-- Seña por porcentaje -->
+                <span id="senaPct"
+                      class="relative flex-1 <?= $tipoSena === 'pct' ? '' : 'hidden' ?>">
+
+                    <input type="number"
+                           name="encargue_sena_pct"
+                           min="0"
+                           max="100"
+                           step="1"
+                           data-sin-mil
+                           value="<?= htmlspecialchars((string) (float) ($producto['encargue_sena_pct'] ?? 30)) ?>"
+                           class="w-full border rounded-lg px-3 py-2 pr-8">
+
+                    <span class="absolute right-3 top-2 text-gray-400">%</span>
+
+                </span>
+
+                <!-- Seña por monto fijo -->
+                <span id="senaMonto"
+                      class="relative flex-1 <?= $tipoSena === 'monto' ? '' : 'hidden' ?>">
+
+                    <span class="absolute left-3 top-2 text-gray-400">$</span>
+
+                    <input type="number"
+                           name="encargue_sena_monto"
+                           min="0"
+                           step="0.01"
+                           value="<?= htmlspecialchars((string) (float) ($producto['encargue_sena_monto'] ?? 0)) ?>"
+                           class="w-full border rounded-lg pl-7 pr-3 py-2">
+
+                </span>
+
+            </div>
+
+            <span class="block text-xs text-gray-400 mt-1">
+                Por unidad. 0 = sin seña.
+            </span>
+        </div>
+
     </div>
 
     <div class="flex justify-end mt-4">
-        <button class="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm hover:bg-gray-800">Guardar</button>
+        <button class="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm hover:bg-gray-800">
+            Guardar
+        </button>
     </div>
+
 </form>
+
 <?php endif; ?>
 
     <script>

@@ -36,7 +36,7 @@ class CheckoutController extends Controller
             $px       = precio_item($variante);
             $precio   = (float) $px['precio'];
             $subtotal = round($precio * $cantidad, 2);
-            $senaItem = $esEncargue ? round($subtotal * (float) $variante['encargue_sena_pct'] / 100, 2) : 0;
+            $senaItem = $esEncargue ? sena_encargue($variante, $precio, $cantidad) : 0;
 
             if ($paraGuardar) {
                 $items[] = [

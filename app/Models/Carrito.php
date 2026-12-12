@@ -17,6 +17,8 @@ class Carrito extends Conexion
                     p.por_encargue,
                     p.encargue_demora,
                     p.encargue_sena_pct,
+                    p.encargue_sena_tipo,
+                    p.encargue_sena_monto,
                     t.nombre AS talle,
                     c.nombre AS color,
                     (

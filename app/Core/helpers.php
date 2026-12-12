@@ -141,3 +141,16 @@ function leer_numero($valor)
 
     return is_numeric($v) ? (float) $v : false;
 }
+
+/**
+ * Seña de un producto por encargue.
+ * $v: fila con encargue_sena_tipo, encargue_sena_pct y encargue_sena_monto
+ */
+function sena_encargue(array $v, float $precioUnitario, int $cantidad): float
+{
+    if (($v['encargue_sena_tipo'] ?? 'pct') === 'monto') {
+        $porUnidad = min((float) ($v['encargue_sena_monto'] ?? 0), $precioUnitario);
+        return round($porUnidad * $cantidad, 2);
+    }
+    return round($precioUnitario * $cantidad * (float) ($v['encargue_sena_pct'] ?? 0) / 100, 2);
+}
