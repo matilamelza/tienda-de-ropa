@@ -820,6 +820,10 @@ switch ($route) {
         $controller->detalle();
         break;
 
+    case 'aviso_stock':
+        (new AvisoStockController())->crear();
+    break;
+
         case 'evento_talle':
         (new EventoController())->talle();
         break;
