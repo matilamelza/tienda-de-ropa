@@ -96,6 +96,7 @@ require_once __DIR__ . '/../app/Models/Promocion.php';
 require_once __DIR__ . '/../app/Models/ImportacionProductos.php';
 require_once __DIR__ . '/../app/Models/ConfiguracionTienda.php';
 require_once __DIR__ . '/../app/Models/GuiaTalles.php';
+require_once __DIR__ . '/../app/Models/AvisoStock.php';
 
 // ── Controllers ──────────────────────────────────────────────────────────────
 require_once __DIR__ . '/../app/Controllers/DashboardController.php';
@@ -121,6 +122,7 @@ require_once __DIR__ . '/../app/Controllers/ConfiguracionController.php';
 require_once __DIR__ . '/../app/Controllers/VentaController.php';
 require_once __DIR__ . '/../app/Controllers/GuiaTallesController.php';
 require_once __DIR__ . '/../app/Controllers/EncargueController.php';
+require_once __DIR__ . '/../app/Controllers/AvisoStockController.php';
 
 // ── Modo mantenimiento ───────────────────────────────────────────────────────
 $cfgTienda = new ConfiguracionTienda();
@@ -741,6 +743,18 @@ switch ($route) {
         requireAdmin();
         (new EncargueController())->avanzar();
         break;
+
+    // ─── AVISOS DE STOCK (ADMIN) ──────────────────────────────────────
+
+    case 'avisos':
+        requireAdmin();
+        (new AvisoStockController())->index();
+        break;
+
+    case 'avisos_marcar':
+        requireAdmin();
+        (new AvisoStockController())->marcar();
+    break;
 
     // ─── CLIENTES (ADMIN) ──────────────────────────────────────────────────────
 

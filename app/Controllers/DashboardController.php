@@ -112,6 +112,7 @@ class DashboardController extends Controller
             'ultimosPedidos'  => $pedidoModel->ultimosPedidos(6),
             'stockBajo'       => $productoModel->productosStockBajo(3),
             'encargues'       => (new GestionPedido())->contarEncargues(),
+            'avisosStock'     => (new AvisoStock())->contar(),
         ]);
     }
 

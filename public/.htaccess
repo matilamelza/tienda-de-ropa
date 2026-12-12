@@ -18,6 +18,7 @@ RewriteRule ^tienda/mas/?$ index.php?route=tienda_mas [L,QSA]
 RewriteRule ^tienda/?$ index.php?route=tienda [L,QSA]
 RewriteRule ^producto/([a-zA-Z0-9-]+)/?$ index.php?route=producto&slug=$1 [L,QSA]
 RewriteRule ^categoria/([a-zA-Z0-9-]+)/?$ index.php?route=tienda&categoria=$1 [L,QSA]
+RewriteRule ^aviso/stock/?$ index.php?route=aviso_stock [L,QSA]
 
 # Carrito
 RewriteRule ^carrito/?$ index.php?route=carrito [L,QSA]
@@ -67,6 +68,9 @@ RewriteRule ^admin/pedido/contactado/?$    index.php?route=pedido_contactado    
 
 RewriteRule ^admin/encargues/?$          index.php?route=encargues          [L,QSA]
 RewriteRule ^admin/encargues/avanzar/?$  index.php?route=encargues_avanzar  [L,QSA]
+
+RewriteRule ^admin/avisos/?$         index.php?route=avisos         [L,QSA]
+RewriteRule ^admin/avisos/marcar/?$  index.php?route=avisos_marcar  [L,QSA]
 
 # Venta manual
 RewriteRule ^admin/venta/nueva/?$             index.php?route=venta_nueva             [L,QSA]

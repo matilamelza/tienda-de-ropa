@@ -11,6 +11,7 @@ $badges = [
     '/admin/pedidos' => (new Pedido())->contarSinAtender(),
     '/admin/resets'  => (new UsuarioCliente())->contarResetsPendientes(),
     '/admin/encargues' => (new GestionPedido())->contarEncargues()['pendientes'],
+    '/admin/avisos' => (new AvisoStock())->contar()['para_avisar'],
 ];
 
 /** Íconos de línea (contenido del <svg>) */
@@ -36,6 +37,7 @@ $iconos = [
     'salir'        => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
     'panel'        => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
     'encargues'    => '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/>',
+    'avisos'       => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
 ];
 $icono = fn(string $n, string $cls = 'w-[18px] h-[18px]') =>
     '<svg class="' . $cls . ' shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">' . ($iconos[$n] ?? '') . '</svg>';
@@ -45,6 +47,7 @@ $menu = [
         ['/admin',              'Dashboard',    'dashboard',    true],
         ['/admin/pedidos',      'Pedidos',      'pedidos',      false],
         ['/admin/encargues',    'Encargues',    'encargues',    false],
+        ['/admin/avisos',       'Avisos de stock', 'avisos',    false],
         ['/admin/caja',         'Caja',         'caja',         false],
         ['/admin/clientes',     'Clientes',     'clientes',     false],
         ['/admin/estadisticas', 'Estadísticas', 'estadisticas', false],

@@ -946,7 +946,20 @@ function actualizarStock() {
 
     if (stock <= 0) {
         idInput.value = '';
-        stockBox.innerHTML = '<strong class="text-red-600">Sin stock disponible</strong>';
+        stockBox.innerHTML = `
+            <strong class="text-red-600">Sin stock en este talle</strong>
+            <div id="avisoBox" class="mt-2">
+                <p class="text-gray-600 mb-2">¿Querés que te avisemos cuando vuelva?</p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="tel" id="avisoTel" placeholder="Tu WhatsApp" inputmode="tel"
+                           class="flex-1 min-w-0 border rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-200">
+                    <input type="text" id="avisoNombre" placeholder="Tu nombre (opcional)" maxlength="80"
+                           class="flex-1 min-w-0 border rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-200">
+                    <button type="button" onclick="pedirAviso(${parseInt(varianteSeleccionada.id_variante)})"
+                            class="btn-primario px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap">Avisame</button>
+                </div>
+                <p id="avisoError" class="hidden text-xs text-red-600 mt-1"></p>
+            </div>`;
 
         btnAgregar.disabled = true;
         btnAgregar.className = 'w-full bg-gray-300 text-white py-4 rounded-full font-semibold cursor-not-allowed';
@@ -1129,4 +1142,38 @@ formAgregar.addEventListener('submit', async e => {
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !panel.classList.contains('hidden')) cerrarPanelCarrito();
 });
+
+// ══════════════════════════════════════════════════════════════
+// AVISAME CUANDO VUELVA
+// ══════════════════════════════════════════════════════════════
+async function pedirAviso(idVariante) {
+    const tel   = document.getElementById('avisoTel').value.trim();
+    const error = document.getElementById('avisoError');
+    if (tel.replace(/\D/g, '').length < 8) {
+        error.textContent = 'Escribí tu número de WhatsApp.';
+        error.classList.remove('hidden');
+        return;
+    }
+
+    const datos = new FormData();
+    datos.append('csrf_token', document.querySelector('input[name="csrf_token"]').value);
+    datos.append('id_variante', idVariante);
+    datos.append('telefono', tel);
+    datos.append('nombre', document.getElementById('avisoNombre').value.trim());
+
+    try {
+        const r = await fetch('<?= BASE_URL ?>/aviso/stock', { method: 'POST', body: datos, credentials: 'same-origin' });
+        const j = await r.json();
+        if (j.ok) {
+            document.getElementById('avisoBox').innerHTML =
+                '<p class="text-green-700 font-medium">✓ Listo, te avisamos por WhatsApp cuando vuelva.</p>';
+        } else {
+            error.textContent = j.mensaje || 'No se pudo guardar. Probá de nuevo.';
+            error.classList.remove('hidden');
+        }
+    } catch (e) {
+        error.textContent = 'No se pudo guardar. Probá de nuevo.';
+        error.classList.remove('hidden');
+    }
+}
 </script>
