@@ -50,6 +50,12 @@
                                             <?= htmlspecialchars(variante_texto($v['talle'], $v['color'])) ?>
                                         </p>
 
+                                                                                <?php if (!empty($item['encargue'])): ?>
+                                            <p class="text-xs text-gray-700 mt-1 inline-flex items-center gap-1 bg-gray-50 px-2 py-0.5 rounded-full">
+                                                📦 Por encargue<?= !empty($v['encargue_demora']) ? ' · llega en ' . htmlspecialchars($v['encargue_demora']) : '' ?>
+                                            </p>
+                                        <?php endif; ?>
+
                                         <p class="text-sm text-gray-400 mt-1">
                                             SKU: <?php echo htmlspecialchars($v['sku'] ?: '-'); ?>
                                         </p>
@@ -68,7 +74,7 @@
                                                name="cantidades[<?php echo $v['id_variante']; ?>]"
                                                value="<?php echo $item['cantidad']; ?>"
                                                min="1"
-                                            max="<?php echo (int) $v['disponible']; ?>"
+                                             max="<?= (int) ($item['tope'] ?? $v['disponible']) ?>"
                                                class="w-20 border rounded-lg px-3 py-2 ml-2">
                                     </div>
 
@@ -127,6 +133,16 @@
                             <span class="font-bold">Total</span>
                             <strong>$<?php echo number_format($total, 2, ',', '.'); ?></strong>
                         </div>
+
+                                                <?php if (($sena ?? 0) > 0): ?>
+                            <div class="bg-white border rounded-2xl p-3 mb-4 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-700">Seña a pagar ahora</span>
+                                    <strong>$<?= number_format($sena, 0, ',', '.') ?></strong>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">Por los productos por encargue. El resto, cuando lleguen.</p>
+                            </div>
+                        <?php endif; ?>
 
                        <a href="<?= BASE_URL ?>/checkout"
    class="block text-center w-full bg-gray-900 text-white py-4 rounded-full font-semibold hover:bg-gray-800">

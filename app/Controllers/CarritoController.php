@@ -18,20 +18,24 @@ class CarritoController extends Controller
             foreach ($_SESSION['carrito'] as $id_variante => $item) {
                 $variante = $carritoModel->buscarVarianteDetalle((int)$id_variante);
 
-                // Si la variante ya no existe, está inactiva o sin stock, se saca del carrito
-                if (!$variante || $variante['activo'] != 1 || $variante['disponible'] <= 0) {
+                $esEncargue = (int) ($variante['por_encargue'] ?? 0) === 1;
+
+                // Si la variante ya no existe, está inactiva o sin stock (y no es encargue), se saca del carrito
+                if (!$variante || $variante['activo'] != 1 || ($variante['disponible'] <= 0 && !$esEncargue)) {
                     unset($_SESSION['carrito'][$id_variante]);
                     continue;
                 }
 
-                // Si mientras tanto se reservó stock, se ajusta la cantidad
-                $cantidad = min((int)$item['cantidad'], (int)$variante['disponible']);
+                // Si mientras tanto se reservó stock, se ajusta la cantidad (el encargue tiene tope 10)
+                $tope     = $esEncargue ? 10 : (int) $variante['disponible'];
+                $cantidad = min((int) $item['cantidad'], $tope);
                 $_SESSION['carrito'][$id_variante]['cantidad'] = $cantidad;
 
                 // Precio real, con la promoción vigente aplicada
                 $px       = precio_item($variante);
                 $precio   = $px['precio'];
                 $subtotal = $precio * $cantidad;
+                $senaItem = $esEncargue ? round($subtotal * (float) $variante['encargue_sena_pct'] / 100, 2) : 0;
 
                 $items[] = [
                     'variante' => $variante,
@@ -39,17 +43,22 @@ class CarritoController extends Controller
                     'lista'    => $px['lista'],
                     'pct'      => $px['pct'],
                     'cantidad' => $cantidad,
-                    'subtotal' => $subtotal
+                    'subtotal' => $subtotal,
+                    'encargue' => $esEncargue,
+                    'tope'     => $tope,
+                    'sena'     => $senaItem,
                 ];
 
                 $total += $subtotal;
+                $sena   = ($sena ?? 0) + $senaItem;
             }
         }
 
         $this->view('carrito/index', [
             'items'          => $items,
             'total'          => $total,
-            'categoriasMenu' => $categoriasMenu
+            'categoriasMenu' => $categoriasMenu,
+            'sena'           => $sena ?? 0,
         ], 'tienda');
     }
 
@@ -87,14 +96,16 @@ class CarritoController extends Controller
                 continue;
             }
 
-            $variante = $carritoModel->buscarVarianteDetalle($id_variante);
+            $variante   = $carritoModel->buscarVarianteDetalle($id_variante);
+            $esEncargue = (int) ($variante['por_encargue'] ?? 0) === 1;
 
-            if (!$variante || $variante['activo'] != 1 || $variante['disponible'] <= 0) {
+            if (!$variante || $variante['activo'] != 1 || ($variante['disponible'] <= 0 && !$esEncargue)) {
                 unset($_SESSION['carrito'][$id_variante]);
                 continue;
             }
 
-            $_SESSION['carrito'][$id_variante]['cantidad'] = min($cantidad, (int) $variante['disponible']);
+            $tope = $esEncargue ? 10 : (int) $variante['disponible'];
+            $_SESSION['carrito'][$id_variante]['cantidad'] = min($cantidad, $tope);
         }
 
         $this->redirect(BASE_URL . '/carrito');

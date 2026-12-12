@@ -99,6 +99,10 @@ foreach ($items as $it) {
                                     <p class="text-gray-500">
                                         <?= htmlspecialchars(variante_texto($v['talle'], $v['color'])) ?> x <?= (int) $item['cantidad'] ?>
                                     </p>
+
+                                     <?php if (!empty($item['encargue'])): ?>
+                                        <p class="text-xs text-gray-600">📦 Por encargue<?= !empty($v['encargue_demora']) ? ' · llega en ' . htmlspecialchars($v['encargue_demora']) : '' ?></p>
+                                    <?php endif; ?>
                                 </div>
 
                                 <div class="text-right shrink-0">
@@ -127,10 +131,22 @@ foreach ($items as $it) {
                         <strong>$<?php echo number_format($total, 2, ',', '.'); ?></strong>
                     </div>
 
+                    <?php if (($sena ?? 0) > 0): ?>
+                        <div class="flex justify-between pb-4 text-sm">
+                            <span class="text-gray-700">Seña a pagar ahora</span>
+                            <strong>$<?= number_format($sena, 0, ',', '.') ?></strong>
+                        </div>
+                    <?php endif; ?>
+
                     <div class="bg-white rounded-2xl p-4 mb-5 text-sm space-y-3 border">
                         <p class="font-semibold text-gray-900">¿Cómo sigue?</p>
                         <p class="text-gray-500">
-                            Registramos tu pedido y te contactamos por WhatsApp para coordinar el pago y la entrega.
+                            <?php if (($sena ?? 0) > 0): ?>
+                                Registramos tu pedido y te contactamos por WhatsApp para coordinar la seña de los productos por encargue.
+                                Cuando lleguen, te avisamos para pagar el resto y coordinar la entrega.
+                            <?php else: ?>
+                                Registramos tu pedido y te contactamos por WhatsApp para coordinar el pago y la entrega.
+                            <?php endif; ?>
                         </p>
 
                         <?php if ($metodosPago !== ''): ?>

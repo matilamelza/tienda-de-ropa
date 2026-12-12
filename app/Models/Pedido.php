@@ -568,6 +568,14 @@ class Pedido extends Conexion
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+        /** La seña que corresponde pedir por los productos por encargue. */
+    public function guardarSena(int $id_pedido, float $sena): void
+    {
+        $sena = round($sena, 2);
+        $stmt = $this->db->prepare("UPDATE pedidos SET sena_requerida = ? WHERE id_pedido = ?");
+        $stmt->bind_param("di", $sena, $id_pedido);
+        $stmt->execute();
+    }
     
 
     // ─── TRANSACCIONES ─────────────────────────────────────────────────────────
