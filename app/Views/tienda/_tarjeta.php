@@ -21,7 +21,9 @@ $foto2    = !empty($p['foto_secundaria']) ? BASE_URL . '/public/uploads/producto
         <?php if ($sinStock): ?>
             <span class="absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-full bg-white/90 text-gray-700 shadow-sm">Sin stock</span>
         <?php else: ?>
-            <?php if (!empty($p['destacado'])): ?>
+            <?php if (!empty($p['por_encargue'])): ?>
+                <span class="absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-full bg-white/90 text-gray-800 shadow-sm">Por encargue</span>
+            <?php elseif (!empty($p['destacado'])): ?>
                 <span class="absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm"
                       style="background: var(--color-acento); color: var(--color-boton-texto)">★ Destacado</span>
             <?php endif; ?>

@@ -46,13 +46,18 @@ $schema = [
         'url'           => $urlProducto,
         'priceCurrency' => 'ARS',
         'price'         => number_format($precioFinal, 2, '.', ''),
-        'availability'  => $hayStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        'availability'  => $porEncargue ? 'https://schema.org/PreOrder' : ($hayStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'),
         'itemCondition' => 'https://schema.org/NewCondition',
     ],
 ];
 if ($marca) {
     $schema['brand'] = ['@type' => 'Brand', 'name' => $marca];
 }
+
+// Venta por encargue
+$porEncargue = (int) ($producto['por_encargue'] ?? 0) === 1;
+$demora      = trim((string) ($producto['encargue_demora'] ?? ''));
+$senaPct     = (float) ($producto['encargue_sena_pct'] ?? 30);
 ?>
 
 <section class="max-w-7xl mx-auto px-4 py-10">
@@ -154,6 +159,12 @@ if ($marca) {
             <p id="precioProducto" class="text-3xl mb-6">
                 <?= html_precio((float) $producto['precio_base'], $pctDesc, 'font-bold text-gray-900') ?>
             </p>
+
+            <?php if ($porEncargue): ?>
+                <p class="-mt-4 mb-6 inline-flex items-center gap-2 text-sm text-gray-700 bg-gray-50 px-3 py-1.5 rounded-full">
+                    📦 Por encargue<?= $demora !== '' ? ' · llega en ' . htmlspecialchars($demora) : '' ?>
+                </p>
+            <?php endif; ?>
 
             <?php if (!empty($producto['descripcion'])): ?>
                 <p class="text-gray-600 leading-relaxed mb-8">
@@ -488,6 +499,16 @@ const HAY_COLORES = <?= $hayColores ? 'true' : 'false' ?>;
 const PRECIO_BASE = <?= json_encode((float) $producto['precio_base']) ?>;
 const DESCUENTO   = <?= json_encode($pctDesc) ?>;
 
+const POR_ENCARGUE = <?= $porEncargue ? 'true' : 'false' ?>;
+const DEMORA       = <?= json_encode($demora) ?>;
+const SENA_PCT     = <?= json_encode($senaPct) ?>;
+const MAX_ENCARGUE = 10;
+
+/** ¿Se puede elegir esta variante? (por encargue, siempre) */
+function hayStockVariante(v) {
+    return POR_ENCARGUE || parseInt(v.stock_disponible) > 0;
+}
+
 // ══════════════════════════════════════════════════════════════
 // FOTOS: galería, deslizar y visor a pantalla completa
 // ══════════════════════════════════════════════════════════════
@@ -613,7 +634,7 @@ function formatoPesos(n) {
 
 /** ¿Hay stock de este talle (en algún color)? */
 function talleConStock(talle) {
-    return variantes.some(v => v.talle === talle && parseInt(v.stock_disponible) > 0);
+   return variantes.some(v => v.talle === talle && hayStockVariante(v));
 }
 
 /** Precio de la variante elegida (o del producto), con el descuento aplicado. */
@@ -806,7 +827,7 @@ function cargarColores() {
 
     colores.forEach(color => {
         const variante = delTalle.find(v => v.color === color);
-        const hay      = parseInt(variante.stock_disponible) > 0;
+        const hay      = hayStockVariante(variante);
         const elegido  = colorSeleccionado === color;
 
         const btn = document.createElement('button');
@@ -859,6 +880,24 @@ function actualizarStock() {
         return;
     }
 
+        // Por encargue: no importa el stock, se muestra la demora y la seña
+    if (POR_ENCARGUE) {
+        const lista = varianteSeleccionada.precio !== null && varianteSeleccionada.precio !== '' ? parseFloat(varianteSeleccionada.precio) : PRECIO_BASE;
+        const final = DESCUENTO > 0 ? lista * (1 - DESCUENTO / 100) : lista;
+        const sena  = Math.round(final * SENA_PCT / 100);
+
+        idInput.value = varianteSeleccionada.id_variante;
+        stockBox.className = 'rounded-2xl border p-4 text-sm';
+        stockBox.innerHTML = '<strong class="text-gray-900">📦 Por encargue' + (DEMORA ? ' · llega en ' + DEMORA : '') + '</strong>'
+            + (SENA_PCT > 0 ? '<span class="block text-gray-500 mt-1">Seña: <strong class="text-gray-900">' + formatoPesos(sena) + '</strong> (' + SENA_PCT + '%) por unidad. El resto, cuando llegue.</span>' : '');
+
+        btnAgregar.disabled = false;
+        btnAgregar.className = 'btn-primario w-full py-4 rounded-full font-semibold';
+        btnAgregar.textContent = 'Encargar';
+        sincronizarBarra();
+        return;
+    }
+
     const stock = parseInt(varianteSeleccionada.stock_disponible);
 
     stockBox.className = 'rounded-2xl border p-4 text-sm';
@@ -885,7 +924,7 @@ function actualizarStock() {
 
 function cambiarCantidad(valor) {
     let cantidad = parseInt(cantidadInput.value);
-    let stock    = varianteSeleccionada ? parseInt(varianteSeleccionada.stock_disponible) : 1;
+    let stock    = POR_ENCARGUE ? MAX_ENCARGUE : (varianteSeleccionada ? parseInt(varianteSeleccionada.stock_disponible) : 1);
 
     cantidad += valor;
 

@@ -126,11 +126,14 @@ class CarritoController extends Controller
         $carritoModel = new Carrito();
         $variante     = $carritoModel->buscarVarianteDetalle($id_variante);
 
-        if (!$variante || $variante['activo'] != 1 || $variante['disponible'] <= 0) {
+        $esEncargue = (int) ($variante['por_encargue'] ?? 0) === 1;
+
+        if (!$variante || $variante['activo'] != 1 || ($variante['disponible'] <= 0 && !$esEncargue)) {
             $responder(false, 'Ese talle se quedó sin stock.', BASE_URL . '/tienda');
         }
 
-        $disponible = (int) $variante['disponible'];
+// Por encargue, el tope es 10 unidades; si no, lo que hay en stock
+        $disponible = $esEncargue ? 10 : (int) $variante['disponible'];
 
         if (!isset($_SESSION['carrito'])) {
             $_SESSION['carrito'] = [];
@@ -150,7 +153,7 @@ class CarritoController extends Controller
         ]);
 
         $mensaje = $actual + $cantidad > $disponible
-            ? 'Agregamos las últimas ' . $disponible . ' unidades disponibles.'
+            ? ($esEncargue ? 'Se pueden encargar hasta ' . $disponible . ' unidades.' : 'Agregamos las últimas ' . $disponible . ' unidades disponibles.')
             : 'Agregado al carrito.';
 
         $responder(true, $mensaje, BASE_URL . '/carrito');

@@ -1143,7 +1143,7 @@ class Producto extends Conexion
         $stmt = $this->db->prepare(
             "SELECT t.id_producto FROM (
                 SELECT p.id_producto, p.nombre, p.precio_base, p.destacado,
-                       $sinStock AS agotado,
+                        (p.por_encargue = 0 AND $sinStock) AS agotado,
                        " . Promocion::columnasDescuento('p') . "
                 FROM productos p
                 INNER JOIN categorias c ON c.id_categoria = p.id_categoria
@@ -1178,7 +1178,7 @@ class Producto extends Conexion
                  ORDER BY pf.principal DESC, pf.orden ASC, pf.id_foto ASC LIMIT 1) AS foto_principal,
                 (SELECT pf.imagen FROM producto_fotos pf WHERE pf.id_producto = p.id_producto
                  ORDER BY pf.principal DESC, pf.orden ASC, pf.id_foto ASC LIMIT 1 OFFSET 1) AS foto_secundaria,
-                NOT $sinStock AS con_stock,
+                (p.por_encargue = 1 OR NOT $sinStock) AS con_stock,
                 " . Promocion::columnasDescuento('p') . "
              FROM productos p
              INNER JOIN categorias c ON c.id_categoria = p.id_categoria

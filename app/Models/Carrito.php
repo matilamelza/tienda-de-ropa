@@ -14,6 +14,9 @@ class Carrito extends Conexion
                     p.precio_costo,
                     p.id_producto,
                     p.slug,
+                    p.por_encargue,
+                    p.encargue_demora,
+                    p.encargue_sena_pct,
                     t.nombre AS talle,
                     c.nombre AS color,
                     (
