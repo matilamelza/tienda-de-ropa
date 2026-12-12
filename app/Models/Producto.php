@@ -1649,7 +1649,12 @@ class Producto extends Conexion
     public function guardarEncargue(int $id, bool $porEncargue, ?string $demora, float $senaPct): void
     {
         $activo  = $porEncargue ? 1 : 0;
-        $demora  = $demora !== null && trim($demora) !== '' ? mb_substr(trim($demora), 0, 40) : null;
+                $demora  = $demora !== null && trim($demora) !== '' ? mb_substr(trim($demora), 0, 40) : null;
+
+        // Si escribió solo un número o un rango ("10", "7 a 10", "7-10"), le agrega "días"
+        if ($demora !== null && preg_match('/^\d+(\s*(a|-)\s*\d+)?$/u', $demora)) {
+            $demora .= ' días';
+        }
         $senaPct = max(0, min(100, round($senaPct, 2)));
 
         $stmt = $this->db->prepare("UPDATE productos SET por_encargue = ?, encargue_demora = ?, encargue_sena_pct = ? WHERE id_producto = ?");

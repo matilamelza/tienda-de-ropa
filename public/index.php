@@ -120,6 +120,7 @@ require_once __DIR__ . '/../app/Controllers/AdminAuthController.php';
 require_once __DIR__ . '/../app/Controllers/ConfiguracionController.php';
 require_once __DIR__ . '/../app/Controllers/VentaController.php';
 require_once __DIR__ . '/../app/Controllers/GuiaTallesController.php';
+require_once __DIR__ . '/../app/Controllers/EncargueController.php';
 
 // ── Modo mantenimiento ───────────────────────────────────────────────────────
 $cfgTienda = new ConfiguracionTienda();
@@ -729,6 +730,16 @@ switch ($route) {
     case 'venta_guardar':
         requireAdmin();
         (new VentaController())->guardar();
+        break;
+
+        case 'encargues':
+        requireAdmin();
+        (new EncargueController())->index();
+        break;
+
+    case 'encargues_avanzar':
+        requireAdmin();
+        (new EncargueController())->avanzar();
         break;
 
     // ─── CLIENTES (ADMIN) ──────────────────────────────────────────────────────

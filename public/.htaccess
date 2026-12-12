@@ -64,6 +64,10 @@ RewriteRule ^admin/pedido/condiciones/?$   index.php?route=pedido_condiciones   
 RewriteRule ^admin/pedido/nota/?$          index.php?route=pedido_nota           [L,QSA]
 RewriteRule ^admin/pedido/cancelar/?$      index.php?route=pedido_cancelar       [L,QSA]
 RewriteRule ^admin/pedido/contactado/?$    index.php?route=pedido_contactado     [L,QSA]
+
+RewriteRule ^admin/encargues/?$          index.php?route=encargues          [L,QSA]
+RewriteRule ^admin/encargues/avanzar/?$  index.php?route=encargues_avanzar  [L,QSA]
+
 # Venta manual
 RewriteRule ^admin/venta/nueva/?$             index.php?route=venta_nueva             [L,QSA]
 RewriteRule ^admin/venta/buscar-productos/?$  index.php?route=venta_buscar_productos  [L,QSA]

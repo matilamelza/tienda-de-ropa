@@ -215,6 +215,9 @@ $activaDeuda = $f['pago'] === 'debe';
                     <?= $estadoHtml($p['estado']) ?>
                 </div>
                 <p class="text-sm text-gray-900 mt-1 truncate"><?= htmlspecialchars($d['nombre']) ?></p>
+                                <?php if ((int) ($p['encargues_pendientes'] ?? 0) > 0 && !$d['cancelado']): ?>
+                    <p class="text-xs text-blue-700">📦 <?= (int) $p['encargues_pendientes'] ?> por llegar</p>
+                <?php endif; ?>
                 <p class="text-xs text-gray-500 truncate">
                     <?= htmlspecialchars($d['items']) ?><?= $d['resto'] > 0 ? ' +' . $d['resto'] . ' más' : '' ?>
                 </p>
@@ -269,6 +272,9 @@ $activaDeuda = $f['pago'] === 'debe';
                             <td class="px-4 py-3 max-w-xs">
                                 <p class="text-gray-700 truncate"><?= htmlspecialchars($d['items']) ?></p>
                                 <p class="text-xs text-gray-400"><?= (int) $p['unidades'] ?> u.<?= $d['resto'] > 0 ? ' · +' . $d['resto'] . ' más' : '' ?></p>
+                                 <?php if ((int) ($p['encargues_pendientes'] ?? 0) > 0 && !$d['cancelado']): ?>
+                                    <p class="text-xs text-blue-700">📦 <?= (int) $p['encargues_pendientes'] ?> por llegar</p>
+                                <?php endif; ?>
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
                                 <span class="font-semibold text-gray-900"><?= $pesos0($d['total']) ?></span>

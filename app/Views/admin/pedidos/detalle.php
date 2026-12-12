@@ -118,6 +118,78 @@ $iconoHist = [
             </div>
         </div>
 
+                <?php if (!empty($r['encargues'])): ?>
+            <?php
+            $pasos     = ['pendiente' => ['Pendiente', 'bg-gray-300'], 'pedido' => ['Pedido al proveedor', 'bg-blue-400'], 'llego' => ['Llegó', 'bg-green-500']];
+            $pendIds   = array_column(array_filter($r['encargues'], fn($e) => ($e['encargue_estado'] ?: 'pendiente') === 'pendiente'), 'id_item');
+            $caminoIds = array_column(array_filter($r['encargues'], fn($e) => ($e['encargue_estado'] ?: 'pendiente') !== 'llego'), 'id_item');
+            $todoLlego = !$caminoIds;
+            ?>
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-gray-800">📦 Encargues</h3>
+                    <?php if (!$final && !$todoLlego): ?>
+                        <div class="flex gap-2 text-sm">
+                            <?php if ($pendIds): ?>
+                                <form method="POST" action="<?= BASE_URL ?>/admin/encargues/avanzar">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="paso" value="pedido">
+                                    <input type="hidden" name="volver_pedido" value="<?= $id ?>">
+                                    <?php foreach ($pendIds as $i): ?><input type="hidden" name="ids[]" value="<?= (int) $i ?>"><?php endforeach; ?>
+                                    <button class="px-3 py-1.5 rounded-lg border hover:bg-gray-50">Pedí todo al proveedor</button>
+                                </form>
+                            <?php endif; ?>
+                            <form method="POST" action="<?= BASE_URL ?>/admin/encargues/avanzar"
+                                  onsubmit="return confirm('¿Llegó todo? Se suma al stock y se reserva para este pedido.')">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="paso" value="llego">
+                                <input type="hidden" name="volver_pedido" value="<?= $id ?>">
+                                <?php foreach ($caminoIds as $i): ?><input type="hidden" name="ids[]" value="<?= (int) $i ?>"><?php endforeach; ?>
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800">Llegó todo</button>
+                            </form>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <ul class="divide-y text-sm">
+                    <?php foreach ($r['encargues'] as $e): ?>
+                        <?php [$txtPaso, $punto] = $pasos[$e['encargue_estado'] ?: 'pendiente'] ?? $pasos['pendiente']; ?>
+                        <li class="px-5 py-3 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-gray-900 truncate"><?= htmlspecialchars($e['producto']) ?> <span class="text-gray-500">· <?= htmlspecialchars(variante_texto($e['talle'], $e['color']) ?: 'Única') ?> · <?= (int) $e['cantidad'] ?> u.</span></p>
+                                <p class="text-xs text-gray-500 inline-flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full <?= $punto ?>"></span><?= $txtPaso ?>
+                                    <?php if (!empty($e['encargue_llego_at'])): ?>
+                                        · <?= date('d/m', strtotime($e['encargue_llego_at'])) ?>
+                                    <?php elseif (!empty($e['encargue_pedido_at'])): ?>
+                                        · desde el <?= date('d/m', strtotime($e['encargue_pedido_at'])) ?>
+                                    <?php endif; ?>
+                                </p>
+                            </div>
+                            <?php $paso = $e['encargue_estado'] ?: 'pendiente'; ?>
+                            <?php if (!$final && $paso !== 'llego'): ?>
+                                <form method="POST" action="<?= BASE_URL ?>/admin/encargues/avanzar" class="shrink-0">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="paso" value="<?= $paso === 'pendiente' ? 'pedido' : 'llego' ?>">
+                                    <input type="hidden" name="volver_pedido" value="<?= $id ?>">
+                                    <input type="hidden" name="ids[]" value="<?= (int) $e['id_item'] ?>">
+                                    <button class="text-xs px-2.5 py-1 rounded border hover:bg-gray-50"><?= $paso === 'pendiente' ? 'Pedido' : 'Llegó' ?></button>
+                                </form>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+
+                <?php if ($todoLlego && $linkWa && !$final): ?>
+                    <?php $linkLlego = 'https://wa.me/' . $tel . '?text=' . rawurlencode('Hola ' . ($p['nombre'] ?? '') . '! Llegó tu pedido #' . $id . '.' . ($r['pendiente'] > 0 ? ' Te falta pagar ' . GestionPedido::pesos($r['pendiente']) . '.' : '') . ' Coordinamos la entrega?'); ?>
+                    <div class="px-5 py-3 border-t bg-green-50 flex items-center justify-between gap-3 text-sm">
+                        <span class="text-green-800">✓ Llegó todo. Avisale al cliente y pasalo a "Listo para entregar".</span>
+                        <a href="<?= htmlspecialchars($linkLlego) ?>" target="_blank" rel="noopener" class="shrink-0 px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700">💬 Avisar</a>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
         <!-- Cobros -->
         <div class="bg-white rounded-lg shadow overflow-hidden">
             <div class="px-5 py-4 border-b flex items-center justify-between gap-3">
@@ -126,6 +198,11 @@ $iconoHist = [
                     <span class="text-gray-500">Pagó</span> <strong><?= $pesos($r['cobrado']) ?></strong>
                     <?php if ($r['pendiente'] > 0 && $p['estado'] !== 'cancelado'): ?>
                         · <span class="text-red-600">Falta <strong><?= $pesos($r['pendiente']) ?></strong></span>
+                    <?php endif; ?>
+                    <?php if ((float) ($p['sena_requerida'] ?? 0) > 0): ?>
+                        <span class="block text-xs <?= $r['cobrado'] + 0.009 >= (float) $p['sena_requerida'] ? 'text-green-700' : 'text-orange-600' ?>">
+                            Seña pedida <?= $pesos($p['sena_requerida']) ?><?= $r['cobrado'] + 0.009 >= (float) $p['sena_requerida'] ? ' ✓' : ' · falta cobrarla' ?>
+                        </span>
                     <?php endif; ?>
                 </div>
             </div>

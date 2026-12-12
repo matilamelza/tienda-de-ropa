@@ -279,7 +279,10 @@ class Pedido extends Conexion
                                        IF(COALESCE(pi.talle, '') <> '', CONCAT(' · ', pi.talle), ''))
                                 ORDER BY pi.id_item SEPARATOR '||')
                      FROM pedido_items pi WHERE pi.id_pedido = p.id_pedido) AS items_txt,
-                    (SELECT COALESCE(SUM(pi.cantidad), 0) FROM pedido_items pi WHERE pi.id_pedido = p.id_pedido) AS unidades
+                     (SELECT COALESCE(SUM(pi.cantidad), 0) FROM pedido_items pi WHERE pi.id_pedido = p.id_pedido) AS unidades
+                    , (SELECT COUNT(*) FROM pedido_items pi WHERE pi.id_pedido = p.id_pedido
+                       AND pi.encargue = 1 AND COALESCE(pi.encargue_estado, 'pendiente') <> 'llego') AS encargues_pendientes
+                    
              FROM pedidos p
              LEFT JOIN clientes c ON c.id_cliente = p.id_cliente
              $where

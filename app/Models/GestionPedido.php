@@ -217,6 +217,7 @@ class GestionPedido extends Conexion
                 'envio'      => $envio,
                 'resultado'  => round($productos - $costo - $comisiones + $envio, 2),
             ],
+            'encargues'      => array_values(array_filter($items, fn($it) => (int) ($it['encargue'] ?? 0) === 1)),
         ];
     }
 
@@ -773,6 +774,103 @@ class GestionPedido extends Conexion
         }
     }
 
+        /** Avanza varios ítems de encargue, de uno o varios pedidos (pantalla de Encargues). */
+    public function avanzarItems(array $idItems, string $paso): array
+    {
+        $idItems = array_values(array_filter(array_map('intval', $idItems)));
+        if (!$idItems) {
+            return ['ok' => false, 'mensaje' => 'No elegiste ningún encargue.'];
+        }
+
+        $lista = implode(',', $idItems);   // enteros
+        $filas = $this->db->query(
+            "SELECT id_item, id_pedido FROM pedido_items WHERE encargue = 1 AND id_item IN ($lista)"
+        )->fetch_all(MYSQLI_ASSOC);
+
+        $porPedido = [];
+        foreach ($filas as $f) {
+            $porPedido[(int) $f['id_pedido']][] = (int) $f['id_item'];
+        }
+
+        $ok = 0;
+        $errores = [];
+        foreach ($porPedido as $idPedido => $items) {
+            $r = $this->avanzarEncargue($idPedido, $paso, $items);
+            $r['ok'] ? $ok++ : $errores[] = '#' . $idPedido . ': ' . $r['mensaje'];
+        }
+
+        if (!$ok) {
+            return ['ok' => false, 'mensaje' => $errores ? implode(' · ', $errores) : 'No hubo cambios.'];
+        }
+        return [
+            'ok'      => true,
+            'mensaje' => ($paso === 'pedido' ? 'Marcado como pedido al proveedor' : 'Marcado como llegado')
+                       . ' en ' . $ok . ' pedido(s).' . ($errores ? ' Con problemas: ' . implode(' · ', $errores) : ''),
+        ];
+    }
+
+    /**
+     * Encargues abiertos (de pedidos ni cancelados ni entregados), agrupados por producto y variante.
+     * Devuelve ['pendiente' => [...], 'pedido' => [...], 'llego' => [...]]
+     */
+    public function encarguesAgrupados(): array
+    {
+        $filas = $this->db->query(
+            "SELECT pi.id_item, pi.id_pedido, pi.producto, pi.talle, pi.color, pi.cantidad,
+                    COALESCE(pi.encargue_estado, 'pendiente') AS paso, pi.encargue_pedido_at, pi.encargue_llego_at,
+                    p.estado AS estado_pedido, p.fecha, c.nombre, c.apellido, c.telefono, pv.id_producto
+             FROM pedido_items pi
+             INNER JOIN pedidos p ON p.id_pedido = pi.id_pedido
+             LEFT JOIN clientes c ON c.id_cliente = p.id_cliente
+             LEFT JOIN producto_variantes pv ON pv.id_variante = pi.id_variante
+             WHERE pi.encargue = 1 AND p.estado NOT IN ('cancelado', 'entregado')
+             ORDER BY pi.producto ASC, pi.talle ASC, pi.color ASC, p.fecha ASC"
+        )->fetch_all(MYSQLI_ASSOC);
+
+        $grupos = ['pendiente' => [], 'pedido' => [], 'llego' => []];
+        foreach ($filas as $f) {
+            $paso  = isset($grupos[$f['paso']]) ? $f['paso'] : 'pendiente';
+            $clave = $f['producto'] . '|' . $f['talle'] . '|' . $f['color'];
+
+            if (!isset($grupos[$paso][$clave])) {
+                $grupos[$paso][$clave] = [
+                    'producto'    => $f['producto'],
+                    'id_producto' => $f['id_producto'],
+                    'variante'    => variante_texto($f['talle'], $f['color']),
+                    'unidades'    => 0,
+                    'desde'       => null,
+                    'items'       => [],
+                ];
+            }
+            $g = &$grupos[$paso][$clave];
+            $g['unidades'] += (int) $f['cantidad'];
+            $g['items'][]   = $f;
+            $fechaPaso = $paso === 'pedido' ? $f['encargue_pedido_at'] : ($paso === 'llego' ? $f['encargue_llego_at'] : $f['fecha']);
+            if ($fechaPaso && (!$g['desde'] || $fechaPaso < $g['desde'])) {
+                $g['desde'] = $fechaPaso;
+            }
+            unset($g);
+        }
+
+        return array_map('array_values', $grupos);
+    }
+
+    /** Cantidades para los avisos (menú y dashboard). */
+    public function contarEncargues(): array
+    {
+        $r = $this->db->query(
+            "SELECT
+                COALESCE(SUM(COALESCE(pi.encargue_estado, 'pendiente') = 'pendiente'), 0) AS pendientes,
+                COALESCE(SUM(pi.encargue_estado = 'pedido'), 0) AS en_camino,
+                COALESCE(SUM(pi.encargue_estado = 'llego'), 0)  AS llegaron
+             FROM pedido_items pi
+             INNER JOIN pedidos p ON p.id_pedido = pi.id_pedido
+             WHERE pi.encargue = 1 AND p.estado NOT IN ('cancelado', 'entregado')"
+        )->fetch_assoc();
+
+        return array_map('intval', $r);
+    }
+
     // ═══════════════════════════════════════════════════════════════════════
     // AUXILIARES
     // ═══════════════════════════════════════════════════════════════════════
@@ -854,6 +952,7 @@ class GestionPedido extends Conexion
         $stmt = $this->db->prepare(
             "SELECT pv.id_variante, p.id_producto, p.nombre, m.nombre AS marca,
                     t.nombre AS talle, co.nombre AS color, pv.sku,
+                    p.por_encargue,
                     (pv.stock - pv.stock_reservado) AS disponible,
                     COALESCE(pv.precio, p.precio_base) AS precio_lista,
                     (SELECT pf.imagen FROM producto_fotos pf WHERE pf.id_producto = p.id_producto
@@ -886,6 +985,7 @@ class GestionPedido extends Conexion
                 'precio'       => $pct > 0 ? precio_con_descuento((float) $f['precio_lista'], $pct) : (float) $f['precio_lista'],
                 'oferta'       => $pct,
                 'foto'         => $f['foto'],
+                'encargue'     => (int) $f['por_encargue'] === 1,
             ];
         }, $filas);
     }
@@ -934,6 +1034,7 @@ class GestionPedido extends Conexion
             $detalle  = $this->db->prepare(
                 "SELECT pv.id_variante, p.nombre, t.nombre AS talle, co.nombre AS color,
                         COALESCE(pv.precio, p.precio_base) AS precio_lista, p.precio_costo
+                        , p.por_encargue
                  FROM producto_variantes pv
                  INNER JOIN productos p ON p.id_producto = pv.id_producto
                  LEFT JOIN talles t     ON t.id_talle    = pv.id_talle
@@ -963,6 +1064,7 @@ class GestionPedido extends Conexion
                     'precio_lista'    => (float) $v['precio_lista'],
                     'costo_unitario'  => $v['precio_costo'] !== null ? (float) $v['precio_costo'] : null,
                     'subtotal'        => round($precio * $cant, 2),
+                                        'encargue'        => (int) $v['por_encargue'] === 1,
                 ];
                 $subtotal += round($precio * $cant, 2);
             }
@@ -999,13 +1101,15 @@ class GestionPedido extends Conexion
 
             $insItem = $this->db->prepare(
                 "INSERT INTO pedido_items
-                 (id_pedido, id_variante, producto, talle, color, cantidad, precio_unitario, precio_lista, costo_unitario, subtotal)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                 (id_pedido, id_variante, producto, talle, color, cantidad, precio_unitario, precio_lista, costo_unitario, subtotal, encargue, encargue_estado)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
             foreach ($items as $it) {
-                $insItem->bind_param("iisssidddd",
+                $enc    = $it['encargue'] ? 1 : 0;
+                $encEst = $enc ? 'pendiente' : null;
+                $insItem->bind_param("iisssiddddis",
                     $id, $it['id_variante'], $it['producto'], $it['talle'], $it['color'], $it['cantidad'],
-                    $it['precio_unitario'], $it['precio_lista'], $it['costo_unitario'], $it['subtotal']
+                    $it['precio_unitario'], $it['precio_lista'], $it['costo_unitario'], $it['subtotal'], $enc, $encEst
                 );
                 if (!$insItem->execute()) {
                     throw new Exception('Guardar producto: ' . $insItem->error);

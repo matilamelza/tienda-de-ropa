@@ -249,7 +249,7 @@ $mediosJs = array_map(fn($m) => [
 
     // ── Productos ───────────────────────────────────────────────────
     buscador($('buscaProducto'), $('resProducto'), BASE + '/admin/venta/buscar-productos', (p, i) => `
-        <button type="button" data-i="${i}" class="pick-producto w-full flex items-center gap-3 text-left px-3 py-2 hover:bg-gray-50 ${p.disponible <= 0 ? 'opacity-50' : ''}">
+        <button type="button" data-i="${i}" class="pick-producto w-full flex items-center gap-3 text-left px-3 py-2 hover:bg-gray-50 ${p.disponible <= 0 && !p.encargue ? 'opacity-50' : ''}">
             <span class="w-10 h-12 shrink-0 rounded bg-gray-100 overflow-hidden">
                 ${p.foto ? `<img src="${BASE}/public/uploads/productos/${esc(p.foto)}" class="w-full h-full object-cover">` : ''}
             </span>
@@ -259,7 +259,7 @@ $mediosJs = array_map(fn($m) => [
             </span>
             <span class="text-right text-sm shrink-0">
                 <span class="block font-semibold">${pesos(p.precio)}${p.oferta > 0 ? ' 🔥' : ''}</span>
-                <span class="block text-xs ${p.disponible > 0 ? 'text-gray-400' : 'text-red-600'}">${p.disponible > 0 ? p.disponible + ' disp.' : 'Sin stock'}</span>
+                <span class="block text-xs ${p.encargue ? 'text-blue-700' : (p.disponible > 0 ? 'text-gray-400' : 'text-red-600')}">${p.encargue ? 'Por encargue' : (p.disponible > 0 ? p.disponible + ' disp.' : 'Sin stock')}</span>
             </span>
         </button>`);
 
@@ -271,7 +271,7 @@ $mediosJs = array_map(fn($m) => [
         if (ya) {
             ya.cantidad++;
         } else {
-            items.push({ id: p.id, nombre: p.nombre, variante: p.variante, cantidad: 1, precio: p.precio, precio_lista: p.precio_lista, disponible: p.disponible });
+            items.push({ id: p.id, nombre: p.nombre, variante: p.variante, cantidad: 1, precio: p.precio, precio_lista: p.precio_lista, disponible: p.disponible, encargue: !!p.encargue });
         }
         $('resProducto').classList.add('hidden');
         $('buscaProducto').value = '';
@@ -285,9 +285,9 @@ $mediosJs = array_map(fn($m) => [
             <li class="py-3 flex flex-wrap items-center gap-3">
                 <div class="flex-1 min-w-[10rem]">
                     <p class="font-medium text-sm">${esc(it.nombre)}</p>
-                    <p class="text-xs ${it.cantidad > it.disponible ? 'text-red-600' : 'text-gray-500'}">
-                        ${esc(it.variante || 'Única')} · ${it.disponible} disponible${it.disponible !== 1 ? 's' : ''}
-                        ${it.cantidad > it.disponible ? '· ⚠️ no alcanza el stock' : ''}
+                    <p class="text-xs ${!it.encargue && it.cantidad > it.disponible ? 'text-red-600' : 'text-gray-500'}">
+                        ${esc(it.variante || 'Única')} · ${it.encargue ? '📦 Por encargue' : it.disponible + ' disponible' + (it.disponible !== 1 ? 's' : '')}
+                        ${!it.encargue && it.cantidad > it.disponible ? '· ⚠️ no alcanza el stock' : ''}
                     </p>
                 </div>
                 <div class="flex items-center border rounded-lg">

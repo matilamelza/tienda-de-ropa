@@ -16,7 +16,8 @@ $maxGrafico = max(array_merge(array_column($grafico, 'total'), array_filter(arra
 
 $totalAlertas = $alertasPedidos['pendientes_contacto'] + $alertasPedidos['pagos_vencidos'] + $alertasPedidos['para_entregar']
               + $alertasCatalogo['variantes_sin_stock'] + $alertasCatalogo['productos_sin_foto']
-              + $alertasCatalogo['productos_sin_costo'] + count($agotados) + $sinGuia;
+              + $alertasCatalogo['productos_sin_costo'] + count($agotados) + $sinGuia
+              + $encargues['pendientes'] + $encargues['llegaron'];
 
 $saldoTotal = array_sum(array_column($cajas, 'saldo'));
 
@@ -301,6 +302,24 @@ $wa = function (array $p): ?string {
                         <a href="<?= BASE_URL ?>/admin/pedidos?estado=listo" class="flex items-center justify-between p-3 rounded-lg bg-amber-50 hover:bg-amber-100">
                             <span>📦 Listos para entregar</span>
                             <strong><?= $alertasPedidos['para_entregar'] ?></strong>
+                        </a>
+                    </li>
+                <?php endif; ?>
+
+                                <?php if ($encargues['pendientes'] > 0): ?>
+                    <li>
+                        <a href="<?= BASE_URL ?>/admin/encargues" class="flex items-center justify-between p-3 rounded-lg bg-blue-50 hover:bg-blue-100">
+                            <span>📦 Encargues para pedir al proveedor</span>
+                            <strong><?= $encargues['pendientes'] ?></strong>
+                        </a>
+                    </li>
+                <?php endif; ?>
+
+                <?php if ($encargues['llegaron'] > 0): ?>
+                    <li>
+                        <a href="<?= BASE_URL ?>/admin/encargues" class="flex items-center justify-between p-3 rounded-lg bg-green-50 hover:bg-green-100">
+                            <span>✓ Encargues que llegaron <span class="block text-xs text-green-700">Avisá y entregá</span></span>
+                            <strong><?= $encargues['llegaron'] ?></strong>
                         </a>
                     </li>
                 <?php endif; ?>
