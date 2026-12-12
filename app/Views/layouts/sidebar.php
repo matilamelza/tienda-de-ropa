@@ -3,7 +3,7 @@ $rutaActual = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/')
 
 $esActivo = function (string $ruta, bool $exacta = false) use ($rutaActual): bool {
     $ruta = rtrim(BASE_URL . $ruta, '/');
-    return $exacta ? $rutaActual === $ruta : str_starts_with($rutaActual . '/', $ruta . '/');
+    return $exacta ? $rutaActual === $ruta : strpos($rutaActual . '/', $ruta . '/') === 0;
 };
 
 // Números rojos al lado de cada sección
@@ -16,6 +16,7 @@ $badges = [
 
 /** Íconos de línea (contenido del <svg>) */
 $iconos = [
+    'local' => '<path d="M3 9l2-5h14l2 5v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 14v7h14v-7M10 21v-6h4v6"/>',
     'dashboard'    => '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
     'estadisticas' => '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
     'pedidos'      => '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
@@ -39,35 +40,43 @@ $iconos = [
     'encargues'    => '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/>',
     'avisos'       => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
 ];
-$icono = fn(string $n, string $cls = 'w-[18px] h-[18px]') =>
+$icono = fn(string $n, string $cls = 'w-5 h-5') =>
     '<svg class="' . $cls . ' shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">' . ($iconos[$n] ?? '') . '</svg>';
 
 $menu = [
-    'Tienda' => [
+    'General' => [
         ['/admin',              'Dashboard',    'dashboard',    true],
+        ['/admin/estadisticas', 'Estadísticas', 'estadisticas', false],
+    ],
+    'Ventas' => [
         ['/admin/pedidos',      'Pedidos',      'pedidos',      false],
         ['/admin/encargues',    'Encargues',    'encargues',    false],
         ['/admin/avisos',       'Avisos de stock', 'avisos',    false],
         ['/admin/caja',         'Caja',         'caja',         false],
         ['/admin/clientes',     'Clientes',     'clientes',     false],
-        ['/admin/estadisticas', 'Estadísticas', 'estadisticas', false],
     ],
     'Catálogo' => [
         ['/admin/productos',   'Productos',    'productos',   false],
         ['/admin/promociones', 'Promociones',  'promociones', false],
         ['/admin/catalogo',    'Catálogo PDF', 'catalogo',    false],
+    ],
+    'Atributos' => [
         ['/admin/categorias',  'Categorías',   'categorias',  false],
         ['/admin/marcas',      'Marcas',       'marcas',      false],
         ['/admin/talles',      'Talles',       'talles',      false],
         ['/admin/guias',       'Guías de talles', 'guias',    false],
         ['/admin/colores',     'Colores',      'colores',     false],
     ],
-    'Ajustes' => [
+    'Administración' => [
         ['/admin/configuracion', 'Personalización', 'personalizar', false],
         ['/admin/resets',        'Contraseñas',     'claves',       false],
         ['/admin/cuenta',        'Mi cuenta',       'cuenta',       false],
     ],
 ];
+$atributos = $menu['Atributos'];
+unset($menu['Atributos']);
+$atributosActivo = false;
+foreach ($atributos as $item) { if ($esActivo($item[0], $item[3])) $atributosActivo = true; }
 ?>
 
 <!-- Modo compacto: se aplica antes de dibujar el menú, para que no "salte" al cargar -->
@@ -76,115 +85,218 @@ try { if (localStorage.getItem('sbMini') === '1') document.documentElement.class
 </script>
 
 <style>
-  #sidebar { transition: width .2s ease, transform .2s ease; }
-  #sidebarNav { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-  #sidebarNav:hover { scrollbar-color: rgba(255,255,255,.2) transparent; }
-  #sidebarNav::-webkit-scrollbar { width: 6px; }
-  #sidebarNav::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; }
-  #sidebarNav:hover::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); }
-  .sb-dot { display: none; }
-
-  /* ── Modo compacto (solo escritorio) ───────────────────────── */
-  @media (min-width: 1024px) {
-    html.sb-mini #sidebar { width: 4.25rem; }
+#sidebar {
+    --sb-primary: #0756a0;
+    --sb-accent: #168bff;
+    --sb-soft: #eaf2fc;
+    --sb-text: #334155;
+    --sb-muted: #64748b;
+    --sb-border: #e2e8f0;
+    width: 248px;
+    height: 100vh;
+    height: 100dvh;
+    background: #fff;
+    color: var(--sb-text);
+    border-right: 1px solid var(--sb-border);
+    transition: width .2s ease, transform .2s ease;
+}
+#sidebar .sb-encabezado { min-height: 65px; border-bottom: 1px solid var(--sb-border); }
+#sidebar .sb-control { color: var(--sb-muted); border-radius: 8px; padding: 8px; }
+#sidebar .sb-control:hover { background: var(--sb-soft); color: var(--sb-primary); }
+#sidebar .sb-store { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--sb-border); border-radius: 10px; background: #f8fafc; }
+#sidebar .sb-store > svg { color: var(--sb-primary); }
+#sidebar .sb-store-name { font-size: 13px; font-weight: 700; color: #1e293b; }
+#sidebar .sb-store-sub { font-size: 11px; color: var(--sb-muted); }
+#sidebar .sb-link { position: relative; display: flex; align-items: center; gap: 10px; min-height: 33px; padding: 6px 10px; border-radius: 8px; color: var(--sb-text); font-size: 13px; font-weight: 500; transition: background .15s, color .15s; }
+#sidebar .sb-link svg { color: var(--sb-muted); }
+#sidebar .sb-link:hover { background: #f1f5f9; color: var(--sb-primary); }
+#sidebar .sb-link:hover svg, #sidebar .sb-link.sb-active svg { color: var(--sb-primary); }
+#sidebar .sb-link.sb-active { background: var(--sb-soft); color: var(--sb-primary); font-weight: 700; }
+#sidebar .sb-link.sb-active::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--sb-accent); }
+#sidebar .sb-link.sb-sale { background: #111827; color: #fff; justify-content: center; min-height: 38px; font-weight: 600; }
+#sidebar .sb-link.sb-sale svg { color: #fff; }
+#sidebar .sb-link.sb-sale:hover { background: #253247; }
+#sidebar .sb-grupo-txt { color: var(--sb-muted); font-size: 10px; letter-spacing: .09em; font-weight: 700; text-transform: uppercase; }
+#sidebar .sb-num { background: #fee2e2; color: #b91c1c; }
+#sidebar .sb-dot { display: none; }
+#sidebar .sb-footer { border-top: 1px solid var(--sb-border); }
+#sidebar .sb-link.sb-public { border: 1px solid var(--sb-border); background: #fff; color: var(--sb-text); }
+#sidebar .sb-link.sb-public svg { color: var(--sb-muted); }
+#sidebarNav { min-height: 0; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+#sidebarNav::-webkit-scrollbar { width: 4px; }
+#sidebarNav::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }
+#sidebar a:focus-visible, #sidebar button:focus-visible { outline: 2px solid var(--sb-accent); outline-offset: 2px; }
+@media (min-width: 1024px) {
+    html.sb-mini #sidebar { width: 72px; }
     html.sb-mini #sidebar .sb-texto,
     html.sb-mini #sidebar .sb-num,
     html.sb-mini #sidebar .sb-grupo-txt { display: none; }
     html.sb-mini #sidebar .sb-grupo-linea { display: block; }
-    html.sb-mini #sidebar .sb-dot { display: block; }
+    html.sb-mini #sidebar .sb-dot:not(.\!hidden) { display: block; }
     html.sb-mini #sidebar .sb-link,
-    html.sb-mini #sidebar .sb-encabezado { justify-content: center; padding-left: 0; padding-right: 0; }
+    html.sb-mini #sidebar .sb-encabezado,
+    html.sb-mini #sidebar .sb-store { justify-content: center; padding-left: 0; padding-right: 0; }
+    html.sb-mini #sidebar .sb-control { margin: 0; }
+}
+#sidebar .sb-encabezado { min-height: 64px; padding: 10px 12px; }
+#sidebar .sb-store { padding: 0; border: 0; background: transparent; }
+#sidebar .sb-store > svg { color: #475569; }
+#sidebar .sb-store-name { font-size: 14px; }
+#sidebar .sb-link.sb-active::before { display: none; }
+#sidebar .sb-attributes summary { cursor: pointer; list-style: none; }
+#sidebar .sb-attributes summary::-webkit-details-marker { display: none; }
+#sidebar .sb-attributes[open] .sb-chevron { transform: rotate(180deg); }
+#sidebar .sb-submenu { margin-left: 18px; padding-left: 7px; border-left: 1px solid var(--sb-border); }
+#sidebar .sb-submenu .sb-link { font-size: 12px; }
+#sidebarNav:hover, #sidebarNav:focus-within { scrollbar-color: #cbd5e1 transparent; }
+#sidebarNav:hover::-webkit-scrollbar-thumb, #sidebarNav:focus-within::-webkit-scrollbar-thumb { background: #cbd5e1; }
 
-    /* Nombre flotante al pasar el mouse */
-    html.sb-mini #sidebar .sb-link { position: relative; }
-    html.sb-mini #sidebar .sb-link:hover::after {
-      content: attr(data-nombre);
-      position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
-      background: #111827; color: #fff; font-size: 12px; font-weight: 500;
-      padding: 4px 8px; border-radius: 6px; white-space: nowrap; z-index: 60;
-      box-shadow: 0 4px 12px rgba(0,0,0,.25);
-    }
-  }
+/* Logo del comercio */
+#sidebar .sb-store-logo {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+#sidebar .sb-store-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#sidebar .sb-store-logo svg {
+    width: 22px;
+    height: 22px;
+    color: #64748b;
+}
+
+#sidebar .sb-store-logo [hidden] {
+    display: none !important;
+}
+@media (min-width: 1024px) {
+    html.sb-mini #sidebar .sb-encabezado { flex-direction: column; padding: 8px; }
+    html.sb-mini #sidebar .sb-store { flex: none; }
+    html.sb-mini #sidebar .sb-submenu { margin-left: 0; padding-left: 0; border: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #sidebar, #sidebar .sb-link { transition: none; } }
 </style>
 
 <!-- Fondo oscuro del menú en mobile -->
 <div id="sidebarOverlay" onclick="cerrarSidebar()" class="lg:hidden fixed inset-0 z-40 bg-black/50 hidden"></div>
 
 <aside id="sidebar"
-       class="fixed lg:sticky top-0 left-0 z-50 h-screen w-60 shrink-0 bg-gray-900 text-white flex flex-col
+       class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 flex flex-col
               -translate-x-full lg:translate-x-0">
 
-    <!-- Encabezado: nombre de la tienda + contraer -->
-    <div class="sb-encabezado px-4 h-14 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
-        <p class="sb-texto font-bold truncate"><?= htmlspecialchars($nombreTiendaAdmin) ?></p>
+    <div class="sb-encabezado flex items-center gap-2 shrink-0">
+        <a href="<?= BASE_URL ?>/admin" class="sb-store min-w-0 flex-1" title="<?= htmlspecialchars($nombreTiendaAdmin, ENT_QUOTES, 'UTF-8') ?>">
+            <div class="sb-store-logo">
+                <?php if (!empty($logoTiendaAdmin)): ?>
+                    <img
+                        src="<?= BASE_URL ?>/<?= htmlspecialchars(ltrim($logoTiendaAdmin, '/'), ENT_QUOTES, 'UTF-8') ?>"
+                        alt="<?= htmlspecialchars($nombreTiendaAdmin, ENT_QUOTES, 'UTF-8') ?>"
+                        onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
+                    >
 
-        <button type="button" onclick="alternarMenuCompacto()" title="Contraer / expandir menú"
-                class="hidden lg:flex p-2 -mr-2 rounded-md text-gray-400 hover:text-white hover:bg-white/10">
-            <?= $icono('panel') ?>
-        </button>
-        <button type="button" onclick="cerrarSidebar()" aria-label="Cerrar menú"
-                class="lg:hidden p-2 -mr-2 rounded-md text-gray-400 hover:text-white hover:bg-white/10">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
+                    <span hidden>
+                        <?= $icono('local') ?>
+                    </span>
+                <?php else: ?>
+                    <span>
+                        <?= $icono('local') ?>
+                    </span>
+                <?php endif; ?>
+            </div>
+            <div class="sb-texto min-w-0 flex-1">
+                <p class="sb-store-name truncate"><?= htmlspecialchars($nombreTiendaAdmin) ?></p>
+                <p class="sb-store-sub">Administración</p>
+            </div>
+        </a>
+        <button type="button" onclick="alternarMenuCompacto()" title="Contraer / expandir menú" class="sb-control hidden lg:flex"><?= $icono('panel') ?></button>
+        <button type="button" onclick="cerrarSidebar()" aria-label="Cerrar menú" class="sb-control lg:hidden">✕</button>
     </div>
 
     <!-- Acción rápida -->
-    <div class="px-2 pt-3 shrink-0">
+    <div class="px-3 pt-3 shrink-0">
         <a href="<?= BASE_URL ?>/admin/venta/nueva" data-nombre="Nueva venta"
-           class="sb-link flex items-center gap-3 px-3 py-2 rounded-md border border-white/15 text-sm text-white hover:bg-white/10 transition">
+           class="sb-link sb-sale" title="Nueva venta">
             <?= $icono('mas') ?>
             <span class="sb-texto">Nueva venta</span>
         </a>
     </div>
 
     <!-- Menú -->
-    <nav id="sidebarNav" class="flex-1 overflow-y-auto overflow-x-hidden px-2 py-3 space-y-4">
+    <nav id="sidebarNav" class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-2 space-y-2">
         <?php foreach ($menu as $grupo => $links): ?>
             <div>
-                <p class="sb-grupo-txt px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500"><?= $grupo ?></p>
-                <div class="sb-grupo-linea hidden mx-auto mb-2 w-6 border-t border-white/10"></div>
+                <p class="sb-grupo-txt px-2 mb-1.5"><?= $grupo ?></p>
+                <div class="sb-grupo-linea hidden mx-auto mb-2 w-6 border-t border-slate-200"></div>
 
-                <div class="space-y-0.5">
+                <div class="space-y-0">
                     <?php foreach ($links as [$ruta, $texto, $ico, $exacta]): ?>
                         <?php
                         $activo = $esActivo($ruta, $exacta);
                         $cant   = array_key_exists($ruta, $badges) ? (int) $badges[$ruta] : null;
                         ?>
                         <a href="<?= BASE_URL . $ruta ?>" data-nombre="<?= htmlspecialchars($texto) ?>"
-                           class="sb-link flex items-center gap-3 px-3 py-1.5 rounded-md text-sm transition
-                                  <?= $activo ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white' ?>">
+                           title="<?= htmlspecialchars($texto) ?>" <?= $activo ? 'aria-current="page"' : '' ?>
+                           class="sb-link <?= $activo ? 'sb-active' : '' ?>">
                             <span class="relative">
                                 <?= $icono($ico) ?>
                                 <?php if ($cant !== null): ?>
-                                    <span class="sb-dot absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-gray-900 <?= $cant > 0 ? '' : '!hidden' ?>"></span>
+                                    <span class="sb-dot absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white <?= $cant > 0 ? '' : '!hidden' ?>"></span>
                                 <?php endif; ?>
                             </span>
                             <span class="sb-texto flex-1 truncate"><?= $texto ?></span>
                             <?php if ($cant !== null): ?>
                                 <span data-badge="<?= htmlspecialchars($ruta) ?>"
-                                      class="sb-num <?= $cant > 0 ? 'flex' : 'hidden' ?> bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 items-center justify-center">
+                                      class="sb-num <?= $cant > 0 ? 'flex' : 'hidden' ?> text-[10px] font-bold rounded-full min-w-5 h-5 px-1 items-center justify-center">
                                     <?= $cant > 99 ? '99+' : $cant ?>
                                 </span>
                             <?php endif; ?>
                         </a>
                     <?php endforeach; ?>
+                    <?php if ($grupo === 'Catálogo'): ?>
+                        <details class="sb-attributes" <?= $atributosActivo ? 'open' : '' ?>>
+                            <summary class="sb-link <?= $atributosActivo ? 'sb-active' : '' ?>" title="Atributos">
+                                <?= $icono('categorias') ?>
+                                <span class="sb-texto flex-1">Atributos</span>
+                                <svg class="sb-texto sb-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                            </summary>
+                            <div class="sb-submenu">
+                                <?php foreach ($atributos as [$ruta, $texto, $ico, $exacta]): ?>
+                                    <?php $activo = $esActivo($ruta, $exacta); ?>
+                                    <a href="<?= BASE_URL . $ruta ?>" title="<?= htmlspecialchars($texto) ?>" class="sb-link <?= $activo ? 'sb-active' : '' ?>" <?= $activo ? 'aria-current="page"' : '' ?>>
+                                        <?= $icono($ico) ?><span class="sb-texto flex-1 truncate"><?= htmlspecialchars($texto) ?></span>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        </details>
+                    <?php endif; ?>
+
                 </div>
             </div>
         <?php endforeach; ?>
     </nav>
 
     <!-- Pie: ver tienda y sesión -->
-    <div class="border-t border-white/10 p-2 space-y-0.5 shrink-0">
-        <a href="<?= BASE_URL ?>/tienda" target="_blank" data-nombre="Ver tienda"
-           class="sb-link flex items-center gap-3 px-3 py-1.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition">
+    <div class="sb-footer p-3 space-y-1 shrink-0">
+        <a href="<?= BASE_URL ?>/tienda" target="_blank" rel="noopener noreferrer" data-nombre="Ver tienda" title="Ver tienda"
+           class="sb-link sb-public">
             <?= $icono('tienda') ?>
             <span class="sb-texto">Ver tienda</span>
         </a>
         <a href="<?= BASE_URL ?>/admin/logout" data-nombre="Cerrar sesión"
-           class="sb-link flex items-center gap-3 px-3 py-1.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition">
+           class="sb-link" title="Cerrar sesión">
             <?= $icono('salir') ?>
             <span class="sb-texto flex-1 min-w-0 truncate">
-                Salir <span class="text-gray-500">· <?= htmlspecialchars($_SESSION['admin']['nombre'] ?? '') ?></span>
+                <span class="block truncate">Cerrar sesión</span><span class="block text-xs text-slate-500 truncate"><?= htmlspecialchars($_SESSION['admin']['nombre'] ?? '') ?></span>
             </span>
         </a>
     </div>

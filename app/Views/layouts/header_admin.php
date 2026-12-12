@@ -1,5 +1,8 @@
 <?php
-$nombreTiendaAdmin = (new ConfiguracionTienda())->get('tienda_nombre', 'Tienda');
+$configTiendaAdmin = new ConfiguracionTienda();
+
+$nombreTiendaAdmin = $configTiendaAdmin->get('tienda_nombre', 'Tienda');
+$logoTiendaAdmin = $configTiendaAdmin->get('tienda_logo', '');
 $pedidosSinAtender = (new Pedido())->contarSinAtender();
 ?>
 <!DOCTYPE html>
