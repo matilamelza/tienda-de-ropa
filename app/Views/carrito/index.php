@@ -124,10 +124,13 @@
                             <strong>$<?php echo number_format($total, 2, ',', '.'); ?></strong>
                         </div>
 
-                        <div class="flex justify-between py-3 border-b">
-                            <span class="text-gray-600">Envío</span>
-                            <span class="text-gray-500">A coordinar</span>
-                        </div>
+                         <div class="flex justify-between py-3 border-b">
+                             <span class="text-gray-600">Envío</span>
+
+                            <span class="<?= ($gratisDesde ?? 0) > 0 && $total >= $gratisDesde ? 'text-green-700 font-medium' : 'text-gray-500' ?>">
+                                <?= ($gratisDesde ?? 0) > 0 && $total >= $gratisDesde ? 'Gratis' : 'A coordinar' ?>
+                            </span>
+                         </div>
 
                         <div class="flex justify-between py-4 text-lg">
                             <span class="font-bold">Total</span>
@@ -141,6 +144,25 @@
                                     <strong>$<?= number_format($sena, 0, ',', '.') ?></strong>
                                 </div>
                                 <p class="text-xs text-gray-500 mt-1">Por los productos por encargue. El resto, cuando lleguen.</p>
+                            </div>
+                        <?php endif; ?>
+
+
+                        <?php
+                        $cfgTienda   = $conf ?? (new ConfiguracionTienda())->todas();
+                        $gratisDesde = envio_gratis_desde($cfgTienda);
+                        ?>
+                        <?php if ($gratisDesde > 0): ?>
+                            <?php $falta = $gratisDesde - $total; $pctEnvio = min(100, round($total / $gratisDesde * 100)); ?>
+                            <div class="mb-4 text-sm">
+                                <?php if ($falta > 0): ?>
+                                    <p class="text-gray-700">Te faltan <strong>$<?= number_format($falta, 0, ',', '.') ?></strong> para el envío gratis</p>
+                                <?php else: ?>
+                                    <p class="text-green-700 font-medium">🎉 Tenés envío gratis</p>
+                                <?php endif; ?>
+                                <div class="h-1.5 bg-gray-200 rounded-full overflow-hidden mt-2">
+                                    <div class="h-full rounded-full <?= $falta > 0 ? 'bg-gray-900' : 'bg-green-500' ?>" style="width: <?= $pctEnvio ?>%"></div>
+                                </div>
                             </div>
                         <?php endif; ?>
 

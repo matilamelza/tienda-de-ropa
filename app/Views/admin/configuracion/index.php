@@ -408,6 +408,35 @@ $campoImagen = function (string $name, string $titulo, string $ayudaTxt, string 
                     <input type="text" name="metodos_pago" value="<?= $c('metodos_pago') ?>" placeholder="Efectivo, Transferencia, Mercado Pago" class="<?= $input ?>">
                     <span class="<?= $ayuda ?>">Separados por coma. En el pie de página se ven como etiquetas.</span>
                 </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2 border-t">
+                    <label class="block">
+                        <span class="<?= $label ?>">Cuotas sin interés</span>
+                        <input type="number" name="cuotas_cantidad" min="0" max="24" step="1" data-sin-mil
+                               value="<?= $c('cuotas_cantidad', '0') ?>" class="<?= $input ?>">
+                        <span class="<?= $ayuda ?>">Ej: 3. En 0 no se muestran.</span>
+                    </label>
+                    <label class="block">
+                        <span class="<?= $label ?>">Cuotas desde <span class="font-normal text-gray-400">(opcional)</span></span>
+                        <input type="number" name="cuotas_desde" min="0" step="1"
+                               value="<?= $c('cuotas_desde', '0') ?>" class="<?= $input ?>">
+                        <span class="<?= $ayuda ?>">Precio mínimo para ofrecer cuotas. 0 = todos.</span>
+                    </label>
+                </div>
+
+                <div class="space-y-5 pt-2 border-t">
+                    <label class="block">
+                        <span class="<?= $label ?>">Envíos</span>
+                        <textarea name="envio_texto" rows="2" class="<?= $input ?>"
+                                  placeholder="Ej: Envíos a todo el país. Retiro gratis en el local de Junín."><?= $c('envio_texto') ?></textarea>
+                        <span class="<?= $ayuda ?>">Se muestra en la ficha de cada producto. Vacío = "Coordinamos la entrega por WhatsApp".</span>
+                    </label>
+                    <label class="block sm:w-1/2">
+                        <span class="<?= $label ?>">Envío gratis desde <span class="font-normal text-gray-400">(opcional)</span></span>
+                        <input type="number" name="envio_gratis_desde" min="0" step="1"
+                               value="<?= $c('envio_gratis_desde', '0') ?>" class="<?= $input ?>">
+                        <span class="<?= $ayuda ?>">En el carrito aparece "Te faltan $X para el envío gratis". 0 = no hay.</span>
+                    </label>
+                </div>
                 <label class="block">
                     <span class="<?= $label ?>">Cambios y devoluciones</span>
                     <textarea name="politica_cambios" rows="4" class="<?= $input ?>" placeholder="Aceptamos cambios dentro de los 30 días, con el producto sin uso y en su caja original."><?= $c('politica_cambios') ?></textarea>

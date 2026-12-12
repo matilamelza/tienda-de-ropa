@@ -154,3 +154,28 @@ function sena_encargue(array $v, float $precioUnitario, int $cantidad): float
     }
     return round($precioUnitario * $cantidad * (float) ($v['encargue_sena_pct'] ?? 0) / 100, 2);
 }
+
+/**
+ * "3 cuotas sin interés de $29.667" (o null si no aplica).
+ * $corto = true → "3 x $29.667 sin interés" (para las tarjetas)
+ */
+function texto_cuotas(float $precio, array $conf, bool $corto = false): ?string
+{
+    $cant  = (int) ($conf['cuotas_cantidad'] ?? 0);
+    $desde = (float) ($conf['cuotas_desde'] ?? 0);
+
+    if ($cant < 2 || $precio <= 0 || $precio < $desde) {
+        return null;
+    }
+    $cuota = '$' . number_format($precio / $cant, 0, ',', '.');
+
+    return $corto
+        ? $cant . ' x ' . $cuota . ' sin interés'
+        : $cant . ' cuotas sin interés de ' . $cuota;
+}
+
+/** Monto desde el que el envío es gratis (0 = no hay envío gratis). */
+function envio_gratis_desde(array $conf): float
+{
+    return max(0, (float) ($conf['envio_gratis_desde'] ?? 0));
+}

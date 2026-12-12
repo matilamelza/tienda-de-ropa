@@ -229,6 +229,8 @@ class TiendaController extends Controller
         $productos = $modelo->buscarFiltrado($filtros, self::POR_PAGINA, $offset);
         $hayMas    = $offset + count($productos) < $total;
 
+        $config = (new ConfiguracionTienda())->todas();
+
         ob_start();
         foreach ($productos as $p) {
             require __DIR__ . '/../Views/tienda/_tarjeta.php';

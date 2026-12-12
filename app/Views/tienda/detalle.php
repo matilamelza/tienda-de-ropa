@@ -162,6 +162,11 @@ $senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
                 <?= html_precio((float) $producto['precio_base'], $pctDesc, 'font-bold text-gray-900') ?>
             </p>
 
+            <?php $txtCuotas = texto_cuotas($pctDesc > 0 ? precio_con_descuento((float) $producto['precio_base'], $pctDesc) : (float) $producto['precio_base'], $conf); ?>
+            <?php if ($txtCuotas): ?>
+                <p class="-mt-4 mb-6 text-sm text-gray-600">💳 <?= htmlspecialchars($txtCuotas) ?></p>
+            <?php endif; ?>
+
             <?php if ($porEncargue): ?>
                 <p class="-mt-4 mb-6 inline-flex items-center gap-2 text-sm text-gray-700 bg-gray-50 px-3 py-1.5 rounded-full">
                     📦 Por encargue<?= $demora !== '' ? ' · llega en ' . htmlspecialchars($demora) : '' ?>
@@ -264,11 +269,18 @@ $senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
                     </div>
                 <?php endif; ?>
 
+                <?php
+                $txtEnvio    = trim($conf['envio_texto'] ?? '') ?: 'Coordinamos la entrega por WhatsApp una vez confirmado el pedido.';
+                $gratisDesde = envio_gratis_desde($conf);
+                ?>
                 <div class="bg-gray-50 rounded-2xl p-4 flex gap-3">
                     <span class="text-xl">🚚</span>
                     <div>
                         <p class="font-semibold text-gray-900">Envíos</p>
-                        <p class="text-gray-500">Coordinamos la entrega por WhatsApp una vez confirmado el pedido.</p>
+                        <p class="text-gray-500 whitespace-pre-line"><?= htmlspecialchars($txtEnvio) ?></p>
+                        <?php if ($gratisDesde > 0): ?>
+                            <p class="text-green-700 font-medium mt-1">Envío gratis desde $<?= number_format($gratisDesde, 0, ',', '.') ?></p>
+                        <?php endif; ?>
                     </div>
                 </div>
 

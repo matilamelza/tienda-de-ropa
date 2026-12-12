@@ -47,6 +47,7 @@ class ConfiguracionController extends Controller
             'hero_etiqueta', 'hero_titulo', 'hero_subtitulo', 'hero_boton_texto', 'hero_estilo',
             'seo_titulo', 'seo_descripcion', 'seo_keywords',
             'politica_cambios', 'metodos_pago',
+            'envio_texto', 'envio_gratis_desde', 'cuotas_cantidad', 'cuotas_desde',
             'anuncio_texto', 'anuncio_color_bg', 'anuncio_color_texto',
             'footer_texto',
             'mantenimiento_mensaje',
@@ -56,18 +57,41 @@ class ConfiguracionController extends Controller
             $datos[$campo] = trim($_POST[$campo] ?? '');
         }
 
+        // Números: sin valores negativos y cuotas entre 0 y 24
+        $datos['envio_gratis_desde'] = (string) max(
+            0,
+            (float) str_replace(',', '.', $datos['envio_gratis_desde'])
+        );
+
+        $datos['cuotas_desde'] = (string) max(
+            0,
+            (float) str_replace(',', '.', $datos['cuotas_desde'])
+        );
+
+        $datos['cuotas_cantidad'] = (string) min(
+            24,
+            max(0, (int) $datos['cuotas_cantidad'])
+        );
+
         $checkboxes = [
             'anuncio_activo', 'footer_mostrar_redes',
             'permitir_invitados', 'mantenimiento_activo',
         ];
+
         foreach ($checkboxes as $campo) {
             $datos[$campo] = isset($_POST[$campo]) ? '1' : '0';
         }
 
-        $imagenes = ['tienda_logo' => 'logo', 'tienda_favicon' => 'favicon', 'hero_imagen' => 'hero'];
+        $imagenes = [
+            'tienda_logo'    => 'logo',
+            'tienda_favicon' => 'favicon',
+            'hero_imagen'    => 'hero'
+        ];
+
         foreach ($imagenes as $campo => $tipo) {
             if (!empty($_FILES[$campo]['name'])) {
                 $ruta = $this->model->subirImagen($_FILES[$campo], $tipo);
+
                 if ($ruta !== false) {
                     $datos[$campo] = $ruta;
                 }
@@ -77,7 +101,7 @@ class ConfiguracionController extends Controller
         $ok = $this->model->guardarMultiple($datos);
 
         $_SESSION['config_msg'] = $ok
-            ? ['tipo' => 'ok',    'texto' => 'Configuración guardada correctamente.']
+            ? ['tipo' => 'ok', 'texto' => 'Configuración guardada correctamente.']
             : ['tipo' => 'error', 'texto' => 'Ocurrió un error al guardar. Intentá de nuevo.'];
 
         $this->redirect(BASE_URL . '/admin/configuracion');
@@ -96,12 +120,15 @@ class ConfiguracionController extends Controller
 
         if (in_array($campo, $permitidos, true)) {
             $rutaActual = $this->model->get($campo);
+
             if ($rutaActual) {
                 $archivoFisico = __DIR__ . '/../../public/' . $rutaActual;
+
                 if (file_exists($archivoFisico)) {
                     unlink($archivoFisico);
                 }
             }
+
             $this->model->guardar($campo, '');
         }
 
