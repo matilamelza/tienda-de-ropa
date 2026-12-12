@@ -11,6 +11,12 @@ class DashboardController extends Controller
 
         public function index()
     {
+                // Copia de seguridad diaria: la primera vez que se entra al dashboard en el día
+        $backup = new Backup();
+        if (!$backup->hayDeHoy()) {
+            $backup->crear();
+        }
+        
         $pedidoModel   = new Pedido();
         $productoModel = new Producto();
         $visitaModel   = new Visita();

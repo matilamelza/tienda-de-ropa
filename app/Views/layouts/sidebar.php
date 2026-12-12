@@ -38,6 +38,7 @@ $iconos = [
     'panel'        => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
     'encargues'    => '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/>',
     'avisos'       => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    'backups'      => '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M12 7v5l3 2"/>',
 ];
 $icono = fn(string $n, string $cls = 'w-[18px] h-[18px]') =>
     '<svg class="' . $cls . ' shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">' . ($iconos[$n] ?? '') . '</svg>';
@@ -64,6 +65,7 @@ $menu = [
     ],
     'Ajustes' => [
         ['/admin/configuracion', 'Personalización', 'personalizar', false],
+        ['/admin/backups',      'Copias de seguridad', 'backups', false],
         ['/admin/resets',        'Contraseñas',     'claves',       false],
         ['/admin/cuenta',        'Mi cuenta',       'cuenta',       false],
     ],

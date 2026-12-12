@@ -72,6 +72,10 @@ RewriteRule ^admin/encargues/avanzar/?$  index.php?route=encargues_avanzar  [L,Q
 RewriteRule ^admin/avisos/?$         index.php?route=avisos         [L,QSA]
 RewriteRule ^admin/avisos/marcar/?$  index.php?route=avisos_marcar  [L,QSA]
 
+RewriteRule ^admin/backups/?$            index.php?route=backups            [L,QSA]
+RewriteRule ^admin/backups/crear/?$      index.php?route=backups_crear      [L,QSA]
+RewriteRule ^admin/backups/descargar/?$  index.php?route=backups_descargar  [L,QSA]
+
 # Venta manual
 RewriteRule ^admin/venta/nueva/?$             index.php?route=venta_nueva             [L,QSA]
 RewriteRule ^admin/venta/buscar-productos/?$  index.php?route=venta_buscar_productos  [L,QSA]

@@ -97,6 +97,7 @@ require_once __DIR__ . '/../app/Models/ImportacionProductos.php';
 require_once __DIR__ . '/../app/Models/ConfiguracionTienda.php';
 require_once __DIR__ . '/../app/Models/GuiaTalles.php';
 require_once __DIR__ . '/../app/Models/AvisoStock.php';
+require_once __DIR__ . '/../app/Models/Backup.php';
 
 // ── Controllers ──────────────────────────────────────────────────────────────
 require_once __DIR__ . '/../app/Controllers/DashboardController.php';
@@ -123,6 +124,7 @@ require_once __DIR__ . '/../app/Controllers/VentaController.php';
 require_once __DIR__ . '/../app/Controllers/GuiaTallesController.php';
 require_once __DIR__ . '/../app/Controllers/EncargueController.php';
 require_once __DIR__ . '/../app/Controllers/AvisoStockController.php';
+require_once __DIR__ . '/../app/Controllers/BackupController.php';
 
 // ── Modo mantenimiento ───────────────────────────────────────────────────────
 $cfgTienda = new ConfiguracionTienda();
@@ -994,6 +996,25 @@ switch ($route) {
         requireAdmin();
         (new CajaController())->ordenar();
         break;
+
+
+            // ─── BACKUPS ───────────────────────────────────────────────────────────────
+
+    case 'backups':
+        requireAdmin();
+        (new BackupController())->index();
+        break;
+
+    case 'backups_crear':
+        requireAdmin();
+        (new BackupController())->crear();
+        break;
+
+    case 'backups_descargar':
+        requireAdmin();
+        (new BackupController())->descargar();
+        break;
+
 
     // ─── 404 ───────────────────────────────────────────────────────────────────
 
