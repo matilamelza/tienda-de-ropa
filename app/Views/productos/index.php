@@ -174,10 +174,10 @@ $actividad = function (array $p) use ($num): string {
                 Seleccionar los <?= (int) $total ?> productos del filtro
             </button>
 
-            <button type="button" onclick="accion('activar')"          class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Activar</button>
-            <button type="button" onclick="accion('desactivar')"       class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Desactivar</button>
-            <button type="button" onclick="accion('destacar')"         class="px-2 py-1 rounded border bg-white hover:bg-gray-50">★ Destacar</button>
-            <button type="button" onclick="accion('quitar_destacado')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Quitar ★</button>
+            <button type="button" onclick="window.accion('activar')"          class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Activar</button>
+            <button type="button" onclick="window.accion('desactivar')"       class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Desactivar</button>
+            <button type="button" onclick="window.accion('destacar')"         class="px-2 py-1 rounded border bg-white hover:bg-gray-50">★ Destacar</button>
+            <button type="button" onclick="window.accion('quitar_destacado')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Quitar ★</button>
 
             <span class="flex items-center gap-1">
                 <select name="id_categoria" id="accCategoria" class="border rounded px-2 py-1 bg-white">
@@ -186,7 +186,7 @@ $actividad = function (array $p) use ($num): string {
                         <option value="<?= (int) $cat['id_categoria'] ?>"><?= htmlspecialchars($cat['nombre']) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <button type="button" onclick="accion('categoria', 'accCategoria')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Cambiar</button>
+                <button type="button" onclick="window.accion('categoria', 'accCategoria')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Cambiar</button>
             </span>
 
             <span class="flex items-center gap-1">
@@ -197,7 +197,7 @@ $actividad = function (array $p) use ($num): string {
                         <option value="<?= (int) $m['id_marca'] ?>"><?= htmlspecialchars($m['nombre']) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <button type="button" onclick="accion('marca', 'accMarca')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Cambiar</button>
+                <button type="button" onclick="window.accion('marca', 'accMarca')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Cambiar</button>
             </span>
 
             <?php if (!empty($guias)): ?>
@@ -209,7 +209,7 @@ $actividad = function (array $p) use ($num): string {
                             <option value="<?= (int) $g['id_guia'] ?>"><?= htmlspecialchars($g['nombre']) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="button" onclick="accion('guia', 'accGuia')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">📏 Asignar</button>
+                    <button type="button" onclick="window.accion('guia', 'accGuia')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">📏 Asignar</button>
                 </span>
             <?php endif; ?>
 
@@ -223,13 +223,13 @@ $actividad = function (array $p) use ($num): string {
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="button" onclick="accion('promocion', 'accPromocion')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">🔥 Agregar</button>
+                    <button type="button" onclick="window.accion('promocion', 'accPromocion')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">🔥 Agregar</button>
                 </span>
             <?php endif; ?>
 
             <button type="button" onclick="catalogoSeleccionados()" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">📄 Catálogo</button>
             <button type="button" onclick="togglePrecios()" class="px-2 py-1 rounded border bg-white hover:bg-gray-50 font-medium">💲 Precios</button>
-            <button type="button" onclick="accion('eliminar')" class="px-2 py-1 rounded border border-red-200 bg-white text-red-600 hover:bg-red-50">Eliminar</button>
+            <button type="button" onclick="window.accion('eliminar')" class="px-2 py-1 rounded border border-red-200 bg-white text-red-600 hover:bg-red-50">Eliminar</button>
         </div>
 
         <div id="panelPrecios" class="hidden mt-3 pt-3 border-t border-blue-200">
