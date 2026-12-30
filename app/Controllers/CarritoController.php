@@ -21,7 +21,8 @@ class CarritoController extends Controller
                 $esEncargue = (int) ($variante['por_encargue'] ?? 0) === 1;
 
                 // Si la variante ya no existe, está inactiva o sin stock (y no es encargue), se saca del carrito
-                if (!$variante || $variante['activo'] != 1 || ($variante['disponible'] <= 0 && !$esEncargue)) {
+                if (!$variante || $variante['activo'] != 1 || ($variante['disponible'] <= 0 && !$esEncargue)
+                    || (int) ($variante['precio_consultar'] ?? 0) === 1) {
                     unset($_SESSION['carrito'][$id_variante]);
                     continue;
                 }
@@ -141,6 +142,11 @@ class CarritoController extends Controller
 
         if (!$variante || $variante['activo'] != 1 || ($variante['disponible'] <= 0 && !$esEncargue)) {
             $responder(false, 'Ese talle se quedó sin stock.', BASE_URL . '/tienda');
+        }
+
+                // Precio a consultar: no se vende por el carrito
+        if ((int) ($variante['precio_consultar'] ?? 0) === 1) {
+            $responder(false, 'Este producto es con precio a consultar. Escribinos por WhatsApp.', BASE_URL . '/producto/' . $variante['slug']);
         }
 
 // Por encargue, el tope es 10 unidades; si no, lo que hay en stock

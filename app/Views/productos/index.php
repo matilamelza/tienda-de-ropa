@@ -57,6 +57,15 @@ $botonDestacado = function (array $p): string {
          . ($on ? '★' : '☆') . '</button>';
 };
 
+/** Precio a consultar, que se cambia con un toque. */
+$botonConsultar = function (array $p): string {
+    $on = (int) ($p['precio_consultar'] ?? 0) === 1;
+    return '<button type="button" class="btn-toggle ' . ($on ? 'consultar-on' : 'consultar-off') . '"'
+         . ' data-id="' . (int) $p['id_producto'] . '" data-campo="precio_consultar" data-valor="' . ($on ? 1 : 0) . '"'
+         . ' title="' . ($on ? 'En la tienda no se muestra el precio (tocá para mostrarlo)' : 'Tocá para ocultar el precio en la tienda (precio a consultar)') . '">'
+         . ($on ? '💬 A consultar' : '💬') . '</button>';
+};
+
 /** Línea de actividad de los últimos 30 días. */
 $actividad = function (array $p) use ($num): string {
     $vistas = (int) $p['vistas_30d'];
@@ -67,6 +76,12 @@ $actividad = function (array $p) use ($num): string {
     return '<p class="text-[11px] text-gray-400 mt-1">30 días: ' . $num($vistas) . ' vistas · ' . $num($ventas) . ' vendidos</p>';
 };
 ?>
+
+<style>
+    .consultar-on  { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #1f2937; color: #fff; white-space: nowrap; }
+    .consultar-off { font-size: 12px; padding: 1px 4px; border-radius: 4px; color: #d1d5db; }
+    .consultar-off:hover { color: #4b5563; background: #f3f4f6; }
+</style>
 
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
     <div>
@@ -137,6 +152,7 @@ $actividad = function (array $p) use ($num): string {
         <option value="sin_foto"  <?= $filtros['problema'] === 'sin_foto'  ? 'selected' : '' ?>>🖼️ Sin foto</option>
         <option value="sin_costo" <?= $filtros['problema'] === 'sin_costo' ? 'selected' : '' ?>>💲 Sin costo</option>
         <option value="sin_guia"  <?= $filtros['problema'] === 'sin_guia'  ? 'selected' : '' ?>>📏 Sin guía de talles</option>
+        <option value="a_consultar" <?= $filtros['problema'] === 'a_consultar' ? 'selected' : '' ?>>💬 Precio a consultar</option>
     </select>
 
     <select name="orden" class="auto-filtro border rounded-lg px-3 py-2 text-sm bg-white">
@@ -178,6 +194,8 @@ $actividad = function (array $p) use ($num): string {
             <button type="button" onclick="window.accion('desactivar')"       class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Desactivar</button>
             <button type="button" onclick="window.accion('destacar')"         class="px-2 py-1 rounded border bg-white hover:bg-gray-50">★ Destacar</button>
             <button type="button" onclick="window.accion('quitar_destacado')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Quitar ★</button>
+            <button type="button" onclick="window.accion('precio_consultar')" class="px-2 py-1 rounded border bg-white hover:bg-gray-50">💬 Precio a consultar</button>
+            <button type="button" onclick="window.accion('mostrar_precio')"   class="px-2 py-1 rounded border bg-white hover:bg-gray-50">Mostrar precio</button>
 
             <span class="flex items-center gap-1">
                 <select name="id_categoria" id="accCategoria" class="border rounded px-2 py-1 bg-white">
@@ -331,7 +349,10 @@ $actividad = function (array $p) use ($num): string {
                         </p>
                         <?= $chipsTalles($idp) ?>
                         <div class="flex items-center justify-between mt-2 text-sm">
-                            <span class="font-bold"><?= $pesos($p['precio_base']) ?></span>
+                            <span>
+                                <span class="font-bold"><?= $pesos($p['precio_base']) ?></span>
+                                <span class="block"><?= $botonConsultar($p) ?></span>
+                            </span>
                             <?= $botonActivo($p) ?>
                         </div>
                         <?= $actividad($p) ?>
@@ -399,7 +420,10 @@ $actividad = function (array $p) use ($num): string {
                                 </div>
                             </td>
 
-                            <td class="px-3 py-3 text-right whitespace-nowrap"><?= $pesos($p['precio_base']) ?></td>
+                            <td class="px-3 py-3 text-right whitespace-nowrap">
+                                <?= $pesos($p['precio_base']) ?>
+                                <span class="block"><?= $botonConsultar($p) ?></span>
+                            </td>
 
                             <td class="px-3 py-3 text-right text-gray-500 whitespace-nowrap">
                                 <?= $p['precio_costo'] !== null ? $pesos($p['precio_costo']) : '—' ?>
@@ -522,6 +546,12 @@ $actividad = function (array $p) use ($num): string {
             btn.className = 'btn-toggle px-2 py-1 text-xs rounded whitespace-nowrap ' +
                 (valor ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700');
             btn.title = 'Tocá para ' + (valor ? 'desactivar' : 'activar');
+        } else if (btn.dataset.campo === 'precio_consultar') {
+            btn.textContent = valor ? '💬 A consultar' : '💬';
+            btn.className = 'btn-toggle ' + (valor ? 'consultar-on' : 'consultar-off');
+            btn.title = valor
+                ? 'En la tienda no se muestra el precio (tocá para mostrarlo)'
+                : 'Tocá para ocultar el precio en la tienda (precio a consultar)';
         } else {
             btn.textContent = valor ? '★' : '☆';
             btn.className = 'btn-toggle text-lg leading-none ' + (valor ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400');
@@ -651,7 +681,8 @@ $actividad = function (array $p) use ($num): string {
         activar: 'activar', desactivar: 'desactivar', destacar: 'destacar',
         quitar_destacado: 'quitarle el destacado a', categoria: 'cambiar la categoría de',
         marca: 'cambiar la marca de', eliminar: 'ELIMINAR', precios: 'cambiar el precio de',
-        promocion: 'agregar a la promoción', guia: 'asignarle la guía de talles a'
+        promocion: 'agregar a la promoción', guia: 'asignarle la guía de talles a',
+        precio_consultar: 'poner con precio a consultar a', mostrar_precio: 'volver a mostrarle el precio a'
     };
 
     function enviar(accion) {

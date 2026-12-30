@@ -27,6 +27,16 @@ $catSlug = $producto['categoria_slug'] ?? null;
 $marca   = $producto['marca'] ?? null;
 
 
+// Venta por encargue
+$porEncargue = (int) ($producto['por_encargue'] ?? 0) === 1;
+$demora      = trim((string) ($producto['encargue_demora'] ?? ''));
+$senaPct     = (float) ($producto['encargue_sena_pct'] ?? 30);
+$senaTipo  = ($producto['encargue_sena_tipo'] ?? 'pct') === 'monto' ? 'monto' : 'pct';
+$senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
+
+// Precio a consultar: no se muestra el precio y se consulta por WhatsApp
+$precioOculto = (int) ($producto['precio_consultar'] ?? 0) === 1;
+
 // WhatsApp de la tienda (para "Consultar")
 $whatsappTienda = preg_replace('/\D/', '', $conf['tienda_whatsapp'] ?? '');
 
@@ -50,16 +60,13 @@ $schema = [
         'itemCondition' => 'https://schema.org/NewCondition',
     ],
 ];
+if ($precioOculto) {
+    unset($schema['offers']);   // sin precio para Google
+}
 if ($marca) {
     $schema['brand'] = ['@type' => 'Brand', 'name' => $marca];
 }
 
-// Venta por encargue
-$porEncargue = (int) ($producto['por_encargue'] ?? 0) === 1;
-$demora      = trim((string) ($producto['encargue_demora'] ?? ''));
-$senaPct     = (float) ($producto['encargue_sena_pct'] ?? 30);
-$senaTipo  = ($producto['encargue_sena_tipo'] ?? 'pct') === 'monto' ? 'monto' : 'pct';
-$senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
 ?>
 
 <section class="max-w-7xl mx-auto px-4 py-10">
@@ -119,7 +126,9 @@ $senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
                     </div>
                 <?php endif; ?>
 
-                <?= html_badge_oferta($pctDesc, $descuento['etiqueta'] ?? null) ?>
+                <?php if (!$precioOculto): ?>
+                    <?= html_badge_oferta($pctDesc, $descuento['etiqueta'] ?? null) ?>
+                <?php endif; ?>
             </div>
 
             <?php if (count($fotosArray) > 1): ?>
@@ -149,7 +158,7 @@ $senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
                 <?php echo htmlspecialchars($producto['nombre']); ?>
             </h1>
 
-            <?php if ($pctDesc > 0): ?>
+            <?php if ($pctDesc > 0 && !$precioOculto): ?>
                 <div class="inline-flex flex-wrap items-center gap-2 bg-red-50 text-red-700 text-sm font-semibold px-3 py-1.5 rounded-full mb-3">
                     🔥 <?= $descuento['etiqueta'] ? htmlspecialchars($descuento['etiqueta']) . ' · ' : '' ?>-<?= pct_texto($pctDesc) ?>% OFF
                     <?php if (!empty($descuento['hasta'])): ?>
@@ -159,10 +168,14 @@ $senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
             <?php endif; ?>
 
             <p id="precioProducto" class="text-3xl mb-6">
-                <?= html_precio((float) $producto['precio_base'], $pctDesc, 'font-bold text-gray-900') ?>
+                <?php if ($precioOculto): ?>
+                    <span class="font-bold text-gray-900">Precio a consultar</span>
+                <?php else: ?>
+                    <?= html_precio((float) $producto['precio_base'], $pctDesc, 'font-bold text-gray-900') ?>
+                <?php endif; ?>
             </p>
 
-            <?php $txtCuotas = texto_cuotas($pctDesc > 0 ? precio_con_descuento((float) $producto['precio_base'], $pctDesc) : (float) $producto['precio_base'], $conf); ?>
+            <?php $txtCuotas = $precioOculto ? null : texto_cuotas($pctDesc > 0 ? precio_con_descuento((float) $producto['precio_base'], $pctDesc) : (float) $producto['precio_base'], $conf); ?>
             <?php if ($txtCuotas): ?>
                 <p class="-mt-4 mb-6 text-sm text-gray-600">💳 <?= htmlspecialchars($txtCuotas) ?></p>
             <?php endif; ?>
@@ -217,8 +230,8 @@ $senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
                 <!-- STOCK -->
                 <div id="stockBox" class="hidden rounded-2xl border p-4 text-sm"></div>
 
-                <!-- CANTIDAD -->
-                <div>
+                <!-- CANTIDAD (con precio a consultar no hace falta) -->
+                <div class="<?= $precioOculto ? 'hidden' : '' ?>">
                     <label class="font-semibold text-gray-800 block mb-2">Cantidad</label>
 
                     <div class="flex items-center w-36 border rounded-full overflow-hidden">
@@ -244,7 +257,7 @@ $senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
                     Seleccioná talle y color
                 </button>
 
-                <?php if ($whatsappTienda): ?>
+                <?php if ($whatsappTienda && !$precioOculto): ?>
                     <a href="#" id="btnConsultar" target="_blank" rel="noopener"
                        class="w-full flex items-center justify-center gap-2 py-3.5 rounded-full border font-semibold text-gray-800 hover:border-gray-900 transition -mt-2">
                         <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 24 24">
@@ -323,14 +336,20 @@ $senaMonto = (float) ($producto['encargue_sena_monto'] ?? 0);
                         <div class="w-full h-full flex items-center justify-center text-gray-400 text-sm">Sin imagen</div>
                     <?php endif; ?>
 
-                    <?= html_badge_oferta((float) ($r['descuento_pct'] ?? 0), $r['descuento_etiqueta'] ?? null) ?>
+                    <?php if (empty($r['precio_consultar'])): ?>
+                        <?= html_badge_oferta((float) ($r['descuento_pct'] ?? 0), $r['descuento_etiqueta'] ?? null) ?>
+                    <?php endif; ?>
                 </div>
                 <div class="mt-3">
                     <p class="text-xs text-gray-400">
                         <?= htmlspecialchars($r['categoria']) ?><?= !empty($r['marca']) ? ' · ' . htmlspecialchars($r['marca']) : '' ?>
                     </p>
                     <h3 class="font-semibold text-gray-900 mt-1 line-clamp-2"><?= htmlspecialchars($r['nombre']) ?></h3>
-                    <p class="mt-1"><?= html_precio((float) $r['precio_base'], (float) ($r['descuento_pct'] ?? 0)) ?></p>
+                    <?php if (!empty($r['precio_consultar'])): ?>
+                        <p class="mt-1 text-sm font-medium text-gray-700">💬 Consultar precio</p>
+                    <?php else: ?>
+                        <p class="mt-1"><?= html_precio((float) $r['precio_base'], (float) ($r['descuento_pct'] ?? 0)) ?></p>
+                    <?php endif; ?>
                 </div>
             </a>
         <?php endforeach; ?>
@@ -520,6 +539,10 @@ const SENA_TIPO  = <?= json_encode($senaTipo) ?>;
 const SENA_MONTO = <?= json_encode($senaMonto) ?>;
 const MAX_ENCARGUE = 10;
 
+// Precio a consultar: el botón principal abre WhatsApp en vez de agregar al carrito
+const PRECIO_OCULTO = <?= $precioOculto ? 'true' : 'false' ?>;
+const HAY_WHATSAPP  = <?= $whatsappTienda ? 'true' : 'false' ?>;
+
 /** ¿Se puede elegir esta variante? (por encargue, siempre) */
 function hayStockVariante(v) {
     return POR_ENCARGUE || parseInt(v.stock_disponible) > 0;
@@ -657,6 +680,11 @@ function talleConStock(talle) {
 function mostrarPrecio(variante) {
     const lista = variante && variante.precio !== null && variante.precio !== '' ? parseFloat(variante.precio) : PRECIO_BASE;
     const caja  = document.getElementById('precioProducto');
+
+    if (PRECIO_OCULTO) {
+        caja.innerHTML = '<span class="font-bold text-gray-900">Precio a consultar</span>';
+        return;
+    }
 
     if (DESCUENTO > 0) {
         const final = Math.round(lista * (1 - DESCUENTO / 100) * 100) / 100;
@@ -911,9 +939,10 @@ function actualizarStock() {
             ? Math.min(SENA_MONTO, final)
             : Math.round(final * SENA_PCT / 100);
 
-        const hayFee = SENA_TIPO === 'monto'
+        // Con precio a consultar, la seña no se muestra (dejaría ver el precio)
+        const hayFee = !PRECIO_OCULTO && (SENA_TIPO === 'monto'
             ? SENA_MONTO > 0
-            : SENA_PCT > 0;
+            : SENA_PCT > 0);
 
         idInput.value = varianteSeleccionada.id_variante;
         stockBox.className = 'rounded-2xl border p-4 text-sm';
@@ -1009,7 +1038,9 @@ const URL_PRODUCTO = <?= json_encode($urlProducto) ?>;
 const NOMBRE_PRODUCTO = <?= json_encode($producto['nombre']) ?>;
 
 function linkConsulta() {
-    let texto = 'Hola! Quería consultar por *' + NOMBRE_PRODUCTO + '*';
+    let texto = PRECIO_OCULTO
+        ? 'Hola! Quería saber el precio de *' + NOMBRE_PRODUCTO + '*'
+        : 'Hola! Quería consultar por *' + NOMBRE_PRODUCTO + '*';
     if (talleSeleccionado) texto += ', talle ' + talleSeleccionado;
     if (colorSeleccionado) texto += ', color ' + colorSeleccionado;
     return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(texto + '.\n' + URL_PRODUCTO);
@@ -1027,7 +1058,28 @@ if (btnConsultar) {
 const barra      = document.getElementById('barraCompra');
 const barraBoton = document.getElementById('barraBoton');
 
+/** Precio a consultar: el botón principal pasa a ser "Consultar precio por WhatsApp". */
+function aplicarModoConsulta() {
+    if (!PRECIO_OCULTO) return;
+
+    // Talle elegido pero sin stock (y no es encargue): queda como está ("Sin stock" + avisame)
+    if (varianteSeleccionada && !hayStockVariante(varianteSeleccionada)) return;
+
+    if (!HAY_WHATSAPP) {
+        btnAgregar.disabled = true;
+        btnAgregar.className = 'w-full bg-gray-300 text-white py-4 rounded-full font-semibold cursor-not-allowed';
+        btnAgregar.textContent = 'Precio a consultar';
+        return;
+    }
+
+    // Se puede consultar aunque todavía no haya elegido talle
+    btnAgregar.disabled = false;
+    btnAgregar.className = 'btn-primario w-full py-4 rounded-full font-semibold';
+    btnAgregar.textContent = 'Consultar precio por WhatsApp';
+}
+
 function sincronizarBarra() {
+    aplicarModoConsulta();
     const boton = document.getElementById('barraBoton');
     if (!boton) return;
     document.getElementById('barraPrecio').innerHTML = document.getElementById('precioProducto').innerHTML;
@@ -1071,6 +1123,14 @@ function cerrarPanelCarrito() {
 
 formAgregar.addEventListener('submit', async e => {
     e.preventDefault();
+
+    // Precio a consultar: abre WhatsApp con el producto, talle y color
+    if (PRECIO_OCULTO) {
+        if (!btnAgregar.disabled && HAY_WHATSAPP) {
+            window.open(linkConsulta(), '_blank', 'noopener');
+        }
+        return;
+    }
     if (btnAgregar.disabled || !document.getElementById('id_variante').value) return;
 
     const textoBoton = btnAgregar.textContent;

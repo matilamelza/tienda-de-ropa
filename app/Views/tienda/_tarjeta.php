@@ -1,11 +1,12 @@
 <?php
 /** Tarjeta de producto del listado. Recibe $p. */
 $sinStock = isset($p['con_stock']) && !$p['con_stock'];
+$aConsultar = !empty($p['precio_consultar']);
 $foto2    = !empty($p['foto_secundaria']) ? BASE_URL . '/public/uploads/productos/' . htmlspecialchars($p['foto_secundaria']) : '';
 
 $confTienda = $config ?? $conf ?? [];
 $precioFinal = !empty($p['descuento_pct']) ? precio_con_descuento((float) $p['precio_base'], (float) $p['descuento_pct']) : (float) $p['precio_base'];
-$txtCuotas   = texto_cuotas($precioFinal, $confTienda, true);
+$txtCuotas   = $aConsultar ? null : texto_cuotas($precioFinal, $confTienda, true);
 ?>
 <a href="<?= BASE_URL ?>/producto/<?= htmlspecialchars($p['slug']) ?>" data-id="<?= (int) $p['id_producto'] ?>" class="group block">
     <div class="relative aspect-[3/4] bg-gray-100 rounded-2xl overflow-hidden shadow-sm group-hover:shadow-lg transition">
@@ -31,7 +32,9 @@ $txtCuotas   = texto_cuotas($precioFinal, $confTienda, true);
                 <span class="absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm"
                       style="background: var(--color-acento); color: var(--color-boton-texto)">★ Destacado</span>
             <?php endif; ?>
-            <?= html_badge_oferta((float) ($p['descuento_pct'] ?? 0), $p['descuento_etiqueta'] ?? null) ?>
+            <?php if (!$aConsultar): ?>
+                <?= html_badge_oferta((float) ($p['descuento_pct'] ?? 0), $p['descuento_etiqueta'] ?? null) ?>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
     <div class="mt-4">
@@ -40,7 +43,11 @@ $txtCuotas   = texto_cuotas($precioFinal, $confTienda, true);
             <?= !empty($p['marca']) ? ' · ' . htmlspecialchars($p['marca']) : '' ?>
         </p>
         <h3 class="font-semibold text-gray-900 mt-1"><?= htmlspecialchars($p['nombre']) ?></h3>
-        <p class="mt-2"><?= html_precio((float) $p['precio_base'], (float) ($p['descuento_pct'] ?? 0)) ?></p>
+        <?php if ($aConsultar): ?>
+            <p class="mt-2 text-sm font-medium text-gray-700">💬 Consultar precio</p>
+        <?php else: ?>
+            <p class="mt-2"><?= html_precio((float) $p['precio_base'], (float) ($p['descuento_pct'] ?? 0)) ?></p>
+        <?php endif; ?>
             <?php if ($txtCuotas && !$sinStock): ?>
             <p class="text-xs text-gray-500 mt-0.5"><?= htmlspecialchars($txtCuotas) ?></p>
         <?php endif; ?>

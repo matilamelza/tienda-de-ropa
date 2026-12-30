@@ -102,14 +102,20 @@ $queryFiltros = http_build_query(array_filter([
                     <span class="absolute top-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm"
                           style="background: var(--color-acento); color: var(--color-boton-texto)">★ Destacado</span>
 
-                    <?= html_badge_oferta((float) ($d['descuento_pct'] ?? 0), $d['descuento_etiqueta'] ?? null) ?>
+                    <?php if (empty($d['precio_consultar'])): ?>
+                        <?= html_badge_oferta((float) ($d['descuento_pct'] ?? 0), $d['descuento_etiqueta'] ?? null) ?>
+                    <?php endif; ?>
                 </div>
                 <div class="mt-3">
                     <p class="text-xs text-gray-400">
                         <?= htmlspecialchars($d['categoria']) ?><?= !empty($d['marca']) ? ' · ' . htmlspecialchars($d['marca']) : '' ?>
                     </p>
                     <h3 class="font-semibold text-gray-900 mt-1 line-clamp-2"><?= htmlspecialchars($d['nombre']) ?></h3>
-                    <p class="mt-1"><?= html_precio((float) $d['precio_base'], (float) ($d['descuento_pct'] ?? 0)) ?></p>
+                    <?php if (!empty($d['precio_consultar'])): ?>
+                        <p class="mt-1 text-sm font-medium text-gray-700">💬 Consultar precio</p>
+                    <?php else: ?>
+                        <p class="mt-1"><?= html_precio((float) $d['precio_base'], (float) ($d['descuento_pct'] ?? 0)) ?></p>
+                    <?php endif; ?>
                 </div>
             </a>
         <?php endforeach; ?>

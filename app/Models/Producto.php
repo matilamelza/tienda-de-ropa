@@ -77,6 +77,10 @@ class Producto extends Conexion
             case 'sin_guia':
                 $where[] = 'p.id_guia IS NULL';
                 break;
+
+            case 'a_consultar':
+                $where[] = 'p.precio_consultar = 1';
+            break;
         }
 
         return ['WHERE ' . implode(' AND ', $where), $params, $types];
@@ -169,7 +173,7 @@ class Producto extends Conexion
     /** Invierte activo o destacado de un producto. Devuelve el valor nuevo (0/1) o null si falla. */
     public function toggleCampo(int $id, string $campo): ?int
     {
-        if (!in_array($campo, ['activo', 'destacado'], true)) {
+        if (!in_array($campo, ['activo', 'destacado', 'precio_consultar'], true)) {
             return null;
         }
 
@@ -212,44 +216,10 @@ class Producto extends Conexion
 
 
         $sql = "INSERT INTO productos 
-                (id_categoria, id_marca, nombre, slug, descripcion, precio_base, precio_costo, activo, destacado)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                (id_categoria, id_marca, nombre, slug, descripcion, precio_base, precio_costo, activo, destacado, precio_consultar)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->bind_param(
-            "iisssddii",
-            $data['id_categoria'],
-            $data['id_marca'],
-            $data['nombre'],
-            $data['slug'],
-            $data['descripcion'],
-            $data['precio_base'],
-            $data['precio_costo'],
-            $data['activo'],
-            $data['destacado']
-        );
-
-        $stmt->execute();
-        return $this->db->insert_id;
-    }
-
-    public function actualizar($id, $data)
-    {
-
-    
-    $data['slug'] = $this->slugUnico($data['slug'], (int) $id);
-        $sql = "UPDATE productos SET
-                    id_categoria = ?,
-                    id_marca     = ?,
-                    nombre       = ?,
-                    slug         = ?,
-                    descripcion  = ?,
-                    precio_base  = ?,
-                    precio_costo = ?,
-                    activo       = ?,
-                    destacado    = ?
-                WHERE id_producto = ?
-                AND eliminado_at IS NULL";
+        $precioConsultar = (int) ($data['precio_consultar'] ?? 0);
 
         $stmt = $this->db->prepare($sql);
         $stmt->bind_param(
@@ -263,6 +233,47 @@ class Producto extends Conexion
             $data['precio_costo'],
             $data['activo'],
             $data['destacado'],
+            $precioConsultar
+        );
+
+        $stmt->execute();
+        return $this->db->insert_id;
+    }
+
+    public function actualizar($id, $data)
+    {
+
+    
+    $data['slug'] = $this->slugUnico($data['slug'], (int) $id);
+        $sql = "UPDATE productos SET
+                    id_categoria     = ?,
+                    id_marca         = ?,
+                    nombre           = ?,
+                    slug             = ?,
+                    descripcion      = ?,
+                    precio_base      = ?,
+                    precio_costo     = ?,
+                    activo           = ?,
+                    destacado        = ?,
+                    precio_consultar = ?
+                WHERE id_producto = ?
+                AND eliminado_at IS NULL";
+
+        $precioConsultar = (int) ($data['precio_consultar'] ?? 0);
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bind_param(
+            "iisssddiiii",
+            $data['id_categoria'],
+            $data['id_marca'],
+            $data['nombre'],
+            $data['slug'],
+            $data['descripcion'],
+            $data['precio_base'],
+            $data['precio_costo'],
+            $data['activo'],
+            $data['destacado'],
+            $precioConsultar,
             $id
         );
 
@@ -1004,16 +1015,17 @@ class Producto extends Conexion
 
             $stmt = $this->db->prepare(
                 "INSERT INTO productos
-                 (id_categoria, id_marca, nombre, slug, descripcion, precio_base, precio_costo, activo, destacado)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)"
+                 (id_categoria, id_marca, nombre, slug, descripcion, precio_base, precio_costo, activo, destacado, precio_consultar)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)"
             );
             $idMarca = $original['id_marca'] !== null ? (int) $original['id_marca'] : null;
             $costo   = $original['precio_costo'] !== null ? (float) $original['precio_costo'] : null;
             $idCat   = (int) $original['id_categoria'];
             $desc    = $original['descripcion'];
             $precio  = (float) $original['precio_base'];
+            $consult = (int) ($original['precio_consultar'] ?? 0);
 
-            $stmt->bind_param("iisssdd", $idCat, $idMarca, $nombre, $slug, $desc, $precio, $costo);
+            $stmt->bind_param("iisssddi", $idCat, $idMarca, $nombre, $slug, $desc, $precio, $costo, $consult);
             $stmt->execute();
 
             $idNuevo = (int) $this->db->insert_id;
@@ -1098,12 +1110,12 @@ class Producto extends Conexion
         }
 
         if ($precioMin !== null) {
-            $where[]  = 'p.precio_base >= ?';
+            $where[]  = 'p.precio_consultar = 0 AND p.precio_base >= ?';
             $params[] = $precioMin;
             $types   .= 'd';
         }
         if ($precioMax !== null && $precioMax > 0) {
-            $where[]  = 'p.precio_base <= ?';
+            $where[]  = 'p.precio_consultar = 0 AND p.precio_base <= ?';
             $params[] = $precioMax;
             $types   .= 'd';
         }
@@ -1143,6 +1155,7 @@ class Producto extends Conexion
         $stmt = $this->db->prepare(
             "SELECT t.id_producto FROM (
                 SELECT p.id_producto, p.nombre, p.precio_base, p.destacado,
+                p.precio_consultar,
                         (p.por_encargue = 0 AND $sinStock) AS agotado,
                        " . Promocion::columnasDescuento('p') . "
                 FROM productos p
@@ -1150,7 +1163,7 @@ class Producto extends Conexion
                 LEFT JOIN marcas m ON m.id_marca = p.id_marca
                 WHERE $where
              ) t
-             ORDER BY t.agotado ASC, $orderBy, t.id_producto DESC"
+            ORDER BY t.agotado ASC, " . (strpos($orderBy, 'precio') !== false ? 't.precio_consultar ASC, ' : '') . "$orderBy, t.id_producto DESC"
         );
         if ($params) {
             $stmt->bind_param($types, ...$params);
@@ -1545,7 +1558,7 @@ class Producto extends Conexion
      */
     public function actualizarCampoMasivo(array $ids, string $campo, ?int $valor): int
     {
-        $permitidos = ['activo', 'destacado', 'id_categoria', 'id_marca'];
+        $permitidos = ['activo', 'destacado', 'id_categoria', 'id_marca', 'precio_consultar'];
 
         if (!in_array($campo, $permitidos, true) || empty($ids)) {
             return 0;

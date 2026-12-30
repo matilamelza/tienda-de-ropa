@@ -40,6 +40,10 @@ $estados = array_map(fn($e) => $e[0], GestionPedido::ESTADOS);
                 <span class="px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-600">💲 Sin costo</span>
             <?php endif; ?>
 
+             <?php if (!empty($producto['precio_consultar'])): ?>
+                <span class="px-2 py-0.5 text-xs rounded bg-gray-800 text-white">💬 Precio a consultar</span>
+            <?php endif; ?>
+
             <?php if ($descuento): ?>
                 <span class="px-2 py-0.5 text-xs rounded bg-orange-100 text-orange-700">
                     🔥 <?= $descuento['etiqueta'] ? htmlspecialchars($descuento['etiqueta']) . ' ' : '' ?>-<?= rtrim(rtrim(number_format($descuento['pct'], 2, ',', ''), '0'), ',') ?>%
@@ -94,6 +98,12 @@ $estados = array_map(fn($e) => $e[0], GestionPedido::ESTADOS);
                 <?php if ($descuento): ?>
                     <p class="text-[11px] text-orange-600">En oferta: <?= $pesos(precio_con_descuento((float) $producto['precio_base'], $descuento['pct'])) ?></p>
                 <?php endif; ?>
+                                <?php $onConsultar = !empty($producto['precio_consultar']); ?>
+                <button type="button" class="btn-toggle mt-1 <?= $onConsultar ? 'consultar-on' : 'consultar-off' ?>"
+                        data-id="<?= $idp ?>" data-campo="precio_consultar" data-valor="<?= $onConsultar ? 1 : 0 ?>"
+                        title="<?= $onConsultar ? 'En la tienda no se muestra el precio (tocá para mostrarlo)' : 'Tocá para ocultar el precio en la tienda (precio a consultar)' ?>">
+                    <?= $onConsultar ? '💬 A consultar' : '💬' ?>
+                </button>
             </div>
             <div class="bg-gray-50 rounded-lg p-3">
                 <p class="text-xs text-gray-500">Costo</p>
@@ -204,7 +214,7 @@ $estados = array_map(fn($e) => $e[0], GestionPedido::ESTADOS);
                                     <span class="text-gray-500 truncate">· <?= htmlspecialchars(trim(($pe['nombre'] ?? '') . ' ' . ($pe['apellido'] ?? ''))) ?: '—' ?></span>
                                     <span class="block text-xs text-gray-400">
                                        <?= date('d/m/Y', strtotime($pe['fecha'])) ?> ·
-+                                        <span class="px-1.5 py-0.5 rounded <?= GestionPedido::clase($pe['estado']) ?>"><?= htmlspecialchars($estados[$pe['estado']] ?? $pe['estado']) ?></span>
+                                        <span class="px-1.5 py-0.5 rounded <?= GestionPedido::clase($pe['estado']) ?>"><?= htmlspecialchars($estados[$pe['estado']] ?? $pe['estado']) ?></span>
                                     </span>
                                 </span>
                                 <span class="text-right whitespace-nowrap">

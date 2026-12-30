@@ -32,6 +32,11 @@ class CheckoutController extends Controller
                 continue;
             }
 
+            if ((int) ($variante['precio_consultar'] ?? 0) === 1) {
+                $faltante = true;
+                continue;
+            }
+
             // Mismo precio que vio en el carrito (con la promoción vigente)
             $px       = precio_item($variante);
             $precio   = (float) $px['precio'];

@@ -118,6 +118,15 @@
                    required
                    value="<?php echo htmlspecialchars((string) ($producto['precio_base'] ?? '')); ?>"
                    class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring focus:ring-gray-200">
+
+            <label class="flex items-start gap-2 mt-2 cursor-pointer">
+                <input type="checkbox" name="precio_consultar" value="1" class="mt-0.5"
+                       <?= !empty($producto['precio_consultar']) ? 'checked' : '' ?>>
+                <span class="text-sm text-gray-700">
+                    💬 Precio a consultar
+                    <span class="block text-xs text-gray-400">En la tienda no se muestra el precio: el cliente lo consulta por WhatsApp.</span>
+                </span>
+            </label>
         </div>
 
         <div>

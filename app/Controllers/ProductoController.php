@@ -236,7 +236,8 @@ class ProductoController extends Controller
             'precio_base'  => (float) $precioRaw,
             'precio_costo' => $costoRaw !== '' && (float) $costoRaw >= 0 ? (float) $costoRaw : null,
             'activo'       => isset($_POST['activo']) ? 1 : 0,
-            'destacado'    => isset($_POST['destacado']) ? 1 : 0
+            'destacado'    => isset($_POST['destacado']) ? 1 : 0,
+            'precio_consultar' => !empty($_POST['precio_consultar']) ? 1 : 0
         ];
     }
 
@@ -249,7 +250,7 @@ class ProductoController extends Controller
             'categoria' => (int) ($src['categoria'] ?? 0),
             'guia'      => (int) ($src['guia'] ?? 0),
             'estado'    => in_array($src['estado'] ?? '', ['activos', 'inactivos'], true) ? $src['estado'] : '',
-            'problema'  => in_array($src['problema'] ?? '', ['agotados', 'faltantes', 'sin_foto', 'sin_costo'], true) ? $src['problema'] : '',
+            'problema'  => in_array($src['problema'] ?? '', ['agotados', 'faltantes', 'sin_foto', 'sin_costo', 'sin_guia', 'a_consultar'], true) ? $src['problema'] : '',
             'orden'     => isset(Producto::ORDENES[$src['orden'] ?? '']) ? $src['orden'] : '',
         ];
     }
@@ -296,6 +297,16 @@ class ProductoController extends Controller
             case 'quitar_destacado':
                 $modelo->actualizarCampoMasivo($ids, 'destacado', 0);
                 $msg = "Se quitó el destacado de $n producto(s).";
+                break;
+
+            case 'precio_consultar':
+                $modelo->actualizarCampoMasivo($ids, 'precio_consultar', 1);
+                $msg = "$n producto(s) con precio a consultar.";
+                break;
+
+            case 'mostrar_precio':
+                $modelo->actualizarCampoMasivo($ids, 'precio_consultar', 0);
+                $msg = "$n producto(s) vuelven a mostrar el precio.";
                 break;
 
             case 'categoria':
